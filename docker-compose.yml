@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: shatyr-postgres
+    environment:
+      POSTGRES_DB: shatyr
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shatyr-network
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: shatyr-api
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: shatyr
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: c2hhdHlyLXNlY3JldC1rZXktZm9yLWp3dC10b2tlbi1nZW5lcmF0aW9uLWNoYW5nZS1pbi1wcm9k
+      JWT_EXPIRATION: 86400000
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shatyr-network
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: shatyr-web
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+    networks:
+      - shatyr-network
+    restart: unless-stopped
+
+networks:
+  shatyr-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

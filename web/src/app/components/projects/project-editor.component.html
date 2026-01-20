@@ -1,0 +1,92 @@
+<app-authenticated-layout [fullBleed]="true">
+  <div class="h-[calc(100vh-64px)] flex flex-col">
+    <div class="border-b border-slate-300 bg-white px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-semibold text-slate-900">{{ 'projects.editor.title' | translate }}</h1>
+        <div class="text-sm text-slate-600">
+          {{ 'common.id' | translate }}: {{ projectId }}
+        </div>
+      </div>
+
+      <button class="btn-secondary" (click)="goBack()">
+        {{ 'common.back' | translate }}
+      </button>
+    </div>
+
+    <div class="flex flex-1 min-h-0">
+      <!-- Sidebar -->
+      <aside class="w-80 shrink-0 border-r border-slate-400 bg-white overflow-auto">
+        <div class="border-b border-slate-300 px-4 py-3 flex items-center justify-between">
+          <div class="text-sm font-semibold text-slate-900">{{ 'projects.items.title' | translate }}</div>
+          <button class="btn-primary text-sm px-3 py-1" (click)="createItem()">
+            {{ 'projects.items.create' | translate }}
+          </button>
+        </div>
+
+        <div *ngIf="itemsLoading" class="px-4 py-3 text-sm text-slate-600">
+          {{ 'common.loading' | translate }}
+        </div>
+
+        <div *ngIf="!itemsLoading && items.length === 0" class="px-4 py-3 text-sm text-slate-500">
+          {{ 'projects.items.none' | translate }}
+        </div>
+
+        <div *ngIf="!itemsLoading && items.length > 0" class="divide-y divide-slate-200">
+          <div
+            *ngFor="let item of items"
+            class="px-3 py-2 flex items-center gap-2 cursor-pointer"
+            [class.bg-slate-50]="selectedItemId === item.id"
+            (click)="selectItem(item.id)">
+
+            <div class="flex-1 min-w-0">
+              <div *ngIf="editingItemId !== item.id; else editItemTpl" class="truncate text-sm text-slate-900">
+                {{ item.name }}
+              </div>
+
+              <ng-template #editItemTpl>
+                <div class="flex items-center gap-2">
+                  <input
+                    class="input"
+                    type="text"
+                    [(ngModel)]="editingItemName"
+                    [disabled]="savingItem"
+                    (keydown.enter)="saveItemName(item)"
+                    (keydown.escape)="cancelItemEdit()" />
+
+                  <button
+                    class="btn-primary text-sm px-3 py-1"
+                    (click)="saveItemName(item)"
+                    [disabled]="savingItem || !editingItemName.trim()">
+                    {{ 'common.save' | translate }}
+                  </button>
+                </div>
+              </ng-template>
+            </div>
+
+            <button
+              class="btn-secondary text-sm px-2 py-1"
+              (click)="startItemEdit(item); $event.stopPropagation()"
+              [disabled]="savingItem"
+              title="Edit">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
+                <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="editingItemId !== null" class="border-t border-slate-300 px-4 py-3 flex gap-2">
+          <button class="btn-secondary text-sm px-3 py-1" (click)="cancelItemEdit()" [disabled]="savingItem">
+            {{ 'common.cancel' | translate }}
+          </button>
+        </div>
+      </aside>
+
+      <!-- Map -->
+      <section class="flex-1 bg-white">
+        <div #mapEl class="h-full w-full"></div>
+      </section>
+    </div>
+  </div>
+</app-authenticated-layout>
+

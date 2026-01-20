@@ -1,0 +1,188 @@
+{
+  "nav": {
+    "dashboard": "Басқару тақтасы",
+    "projects": "Жобалар",
+    "users": "Пайдаланушылар",
+    "companies": "Компаниялар",
+    "logout": "Шығу",
+    "language": "Тіл"
+  },
+  "home": {
+    "tagline": "Пайдаланушылар мен компанияларды басқару жүйесі",
+    "login": "Кіру",
+    "welcomeTitle": "Shatyr-ға қош келдіңіз",
+    "welcomeText": "Рөлдер мен қолжетімділік құқықтарын қолдайтын пайдаланушылар мен компанияларды басқарудың заманауи жүйесі",
+    "feature1Title": "Пайдаланушыларды басқару",
+    "feature1Text": "Әртүрлі рөлдері бар пайдаланушыларды құрыңыз, өзгертіңіз және басқарыңыз",
+    "feature2Title": "Компанияларды басқару",
+    "feature2Text": "Пайдаланушыларды компаниялар бойынша ұйымдастырыңыз және олардың құрылымын басқарыңыз",
+    "feature3Title": "Қауіпсіздік",
+    "feature3Text": "Рөлдерді қолдайтын сенімді аутентификация және авторизация жүйесі",
+    "getStarted": "Жұмысты бастау"
+  },
+  "common": {
+    "loading": "Жүктелуде...",
+    "actions": "Әрекеттер",
+    "status": "Күйі",
+    "active": "Белсенді",
+    "blocked": "Бұғатталған",
+    "view": "Көру",
+    "edit": "Өзгерту",
+    "delete": "Жою",
+    "save": "Сақтау",
+    "cancel": "Бас тарту",
+    "back": "Артқа",
+    "prev": "Алдыңғы",
+    "next": "Келесі",
+    "size": "Өлшем",
+    "id": "ID",
+    "name": "Аты",
+    "email": "Email",
+    "phone": "Телефон",
+    "company": "Компания",
+    "address": "Мекенжай",
+    "roles": "Рөлдер",
+    "page": "Бет",
+    "of": "ден",
+    "total": "Барлығы",
+    "required": "міндетті",
+    "invalidEmail": "Email форматы дұрыс емес"
+  },
+  "auth": {
+    "loginTitle": "Кіру",
+    "loginLabel": "Email немесе телефон",
+    "passwordLabel": "Құпиясөз",
+    "loginBtn": "Кіру",
+    "loggingIn": "Кіру...",
+    "noAccount": "Аккаунт жоқ па? Пайдаланушыны құру үшін әкімшіге хабарласыңыз."
+  },
+  "dashboard": {
+    "title": "Басқару тақтасы",
+    "personalInfo": "Жеке мәліметтер",
+    "quickActions": "Жылдам әрекеттер",
+    "editProfile": "Профильді өзгерту",
+    "changePassword": "Құпиясөзді өзгерту",
+    "manageUsers": "Пайдаланушыларды басқару",
+    "manageCompanies": "Компанияларды басқару"
+  },
+  "users": {
+    "title": "Пайдаланушыларды басқару",
+    "loggedInAs": "Кірген қолданушы",
+    "detailsTitle": "Пайдаланушы туралы",
+    "editTitle": "Пайдаланушыны өзгерту",
+    "createTitle": "Пайдаланушы қосу",
+    "createBtn": "Қосу",
+    "createNewCompany": "Жаңа компания құру",
+    "backToUsers": "Пайдаланушыларға қайту",
+    "paginationInfo": "Бет {{page}} / {{totalPages}} • Барлығы: {{totalElements}}",
+    "cannotEditSelf": "Өзіңізді бұл жерден өзгерте алмайсыз. Профиль бетін қолданыңыз.",
+    "filters": {
+      "modeLabel": "Режим",
+      "and": "ЖӘНЕ",
+      "or": "НЕМЕСЕ",
+      "clear": "Фильтрлерді тазалау",
+      "searchCompany": "Компанияны іздеу...",
+      "allCompanies": "Барлық компаниялар",
+      "noCompanies": "Компаниялар табылмады"
+    }
+  },
+  "companies": {
+    "title": "Компанияларды басқару",
+    "detailsTitle": "Компания туралы",
+    "editTitle": "Компанияны өзгерту",
+    "backToCompanies": "Компанияларға қайту"
+  },
+  "projects": {
+    "title": "Жобалар",
+    "create": "Жоба құру",
+    "name": "Атауы",
+    "user": "Пайдаланушы",
+    "company": "Компания",
+    "createDate": "Құрылған күні",
+    "enterName": "Жоба атауын енгізіңіз:",
+    "noProjects": "Жобалар жоқ",
+    "confirmDelete": "Осы жобаны жоюға сенімдісіз бе?",
+    "createModal": {
+      "title": "Жаңа жоба құру",
+      "step1": "Негізгі ақпарат",
+      "step2": "Үлгі таңдау",
+      "enterName": "Жоба атауын енгізіңіз",
+      "type": "Жоба түрі",
+      "typeTemplate": "Үлгі бойынша",
+      "typeSide": "Нөлден",
+      "selectTemplate": "Үлгіні таңдаңыз",
+      "noTemplates": "Үлгілер әлі қолжетімсіз",
+      "sideDescription": "Жоба бос редактормен құрылады. Сіз нөлден жұмыс бастай аласыз."
+    },
+    "editor": {
+      "title": "Жоба редакторы"
+    },
+    "items": {
+      "title": "Жоба элементтері",
+      "create": "Қосу",
+      "none": "Элементтер жоқ",
+      "enterName": "Элемент атауын енгізіңіз:"
+    },
+    "filters": {
+      "company": "Компания",
+      "companyId": "Компания ID",
+      "user": "Пайдаланушы",
+      "userId": "Пайдаланушы ID",
+      "searchUser": "Пайдаланушыны іздеу...",
+      "allUsers": "Барлық пайдаланушылар",
+      "noUsers": "Пайдаланушылар табылмады"
+    }
+  },
+  "profile": {
+    "editTitle": "Профильді өзгерту",
+    "changePasswordTitle": "Құпиясөзді өзгерту",
+    "newPassword": "Жаңа құпиясөз",
+    "confirmPassword": "Құпиясөзді растау",
+    "changing": "Өзгертілуде..."
+  },
+  "errors": {
+    "failedLoadUser": "Пайдаланушы деректерін жүктеу сәтсіз",
+    "failedLoadUsers": "Пайдаланушыларды жүктеу сәтсіз",
+    "failedLoadCompany": "Компанияны жүктеу сәтсіз",
+    "failedLoadCompanies": "Компанияларды жүктеу сәтсіз",
+    "failedUpdateUser": "Пайдаланушыны жаңарту сәтсіз",
+    "failedUpdateCompany": "Компанияны жаңарту сәтсіз",
+    "failedUpdateProfile": "Профильді жаңарту сәтсіз",
+    "failedChangePassword": "Құпиясөзді өзгерту сәтсіз",
+    "failedDeleteUser": "Пайдаланушыны жою сәтсіз",
+    "failedDeleteCompany": "Компанияны жою сәтсіз",
+    "failedBlockUser": "Пайдаланушыны бұғаттау сәтсіз",
+    "failedUnblockUser": "Пайдаланушыны бұғаттан шығару сәтсіз",
+    "failedLoadProjects": "Жобаларды жүктеу сәтсіз",
+    "failedCreateProject": "Жобаны құру сәтсіз",
+    "failedDeleteProject": "Жобаны жою сәтсіз",
+    "failedLoadProjectItems": "Жоба элементтерін жүктеу сәтсіз",
+    "failedCreateProjectItem": "Жоба элементін құру сәтсіз",
+    "failedUpdateProjectItem": "Жоба элементін жаңарту сәтсіз"
+  },
+  "confirm": {
+    "deleteUser": "Осы пайдаланушыны жоюға сенімдісіз бе?",
+    "deleteCompany": "Осы компанияны жоюға сенімдісіз бе?"
+  },
+  "editor": {
+    "polygon": "Көпбұрыш",
+    "square": "Шаршы",
+    "color": "Түс",
+    "clear": "Тазалау",
+    "coordinates": "Координаттар",
+    "confirmClear": "Барлық фигураларды тазалауға сенімдісіз бе?",
+    "hintPolygon": "Нүктелерді қосу үшін холстке басыңыз. Аяқтау үшін Enter басыңыз.",
+    "hintSquare": "Шаршы салу үшін тінтуірді басып ұстап, сүйреңіз.",
+    "shapes": "Фигуралар",
+    "noShapes": "Фигуралар жоқ",
+    "properties": "Қасиеттер",
+    "type": "Түрі",
+    "vertices": "төбелер",
+    "corners": "бұрыштар",
+    "confirmDeleteShape": "Осы фигураны жоюға сенімдісіз бе?",
+    "resetZoom": "Қалпына келтіру",
+    "zoomIn": "Үлкейту",
+    "zoomOut": "Кішірейту"
+  }
+}
+
