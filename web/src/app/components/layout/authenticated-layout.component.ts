@@ -1,9 +1,10 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
 import { UserService, User } from '../../services/user.service';
+import { Subscription, filter } from 'rxjs';
 
 @Component({
   selector: 'app-authenticated-layout',
@@ -24,12 +25,16 @@ import { UserService, User } from '../../services/user.service';
             <a routerLink="/projects" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
               {{ 'nav.projects' | translate }}
             </a>
-            <a *ngIf="isOwnerOrAdmin" routerLink="/users" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
-              {{ 'nav.users' | translate }}
-            </a>
-            <a *ngIf="isAdmin" routerLink="/companies" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
-              {{ 'nav.companies' | translate }}
-            </a>
+            @if (isOwnerOrAdmin) {
+              <a routerLink="/users" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
+                {{ 'nav.users' | translate }}
+              </a>
+            }
+            @if (isAdmin) {
+              <a routerLink="/companies" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
+                {{ 'nav.companies' | translate }}
+              </a>
+            }
 
             <div class="mx-2 h-6 w-px bg-white/20"></div>
 
@@ -40,9 +45,11 @@ import { UserService, User } from '../../services/user.service';
 
             <div class="mx-2 h-6 w-px bg-white/20"></div>
 
-            <span class="text-sm text-white/90 hidden sm:inline" *ngIf="currentUser">
-              {{ currentUser.name }} <span class="text-white/70">({{ currentUser.roles.join(', ') }})</span>
-            </span>
+            @if (currentUser) {
+              <span class="text-sm text-white/90 hidden sm:inline">
+                {{ currentUser.name }} <span class="text-white/70">({{ currentUser.roles.join(', ') }})</span>
+              </span>
+            }
 
             <button (click)="logout()" class="ml-2 bg-white/10 hover:bg-white/15 border border-white/20 px-3 py-2 text-sm transition-colors">
               {{ 'nav.logout' | translate }}
@@ -62,20 +69,21 @@ import { UserService, User } from '../../services/user.service';
   `,
   styles: [``]
 })
-export class AuthenticatedLayoutComponent implements OnInit {
+export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
   @Input() fullBleed = false;
+
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+
+  private routerSubscription?: Subscription;
+  private userSubscription?: Subscription;
 
   isOwnerOrAdmin = false;
   isAdmin = false;
   currentUser: User | null = null;
   currentLang: 'ru' | 'kk' = 'kk';
-
-  constructor(
-    private authService: AuthService,
-    private userService: UserService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
 
   ngOnInit() {
     const saved = (localStorage.getItem('lang') as 'ru' | 'kk' | null);
@@ -84,9 +92,18 @@ export class AuthenticatedLayoutComponent implements OnInit {
     this.translate.use(this.currentLang);
 
     this.checkAuth();
-    this.router.events.subscribe(() => {
-      this.checkAuth();
-    });
+    
+    // Subscribe only to NavigationEnd events to avoid unnecessary checks
+    this.routerSubscription = this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.checkAuth();
+      });
+  }
+
+  ngOnDestroy() {
+    this.routerSubscription?.unsubscribe();
+    this.userSubscription?.unsubscribe();
   }
 
   setLang(lang: 'ru' | 'kk') {
@@ -107,7 +124,8 @@ export class AuthenticatedLayoutComponent implements OnInit {
   }
 
   loadCurrentUser() {
-    this.userService.getCurrentUser().subscribe({
+    this.userSubscription?.unsubscribe();
+    this.userSubscription = this.userService.getCurrentUser().subscribe({
       next: (user) => {
         this.currentUser = user;
       },
