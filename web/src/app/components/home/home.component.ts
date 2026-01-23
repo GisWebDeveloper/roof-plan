@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, AfterViewInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { UserService, User } from '../../services/user.service';
 import Map from 'ol/Map';
 import View from 'ol/View';
@@ -335,12 +336,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // Sidebar state
   sidebarOpen = true;
 
-  constructor(
-    private authService: AuthService,
-    private userService: UserService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly authService = inject(AuthService);
+  private readonly userStore = inject(UserStore);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
     const saved = (localStorage.getItem('lang') as 'ru' | 'kk' | null);
@@ -514,26 +513,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   checkAuth() {
-    this.isAuthenticated = this.authService.isAuthenticated();
-    this.isOwnerOrAdmin = this.authService.isOwnerOrAdmin();
-    this.isAdmin = this.authService.isAdmin();
-
-    if (this.isAuthenticated) {
-      this.loadCurrentUser();
-    } else {
-      this.currentUser = null;
-    }
-  }
-
-  loadCurrentUser() {
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.currentUser = user;
-      },
-      error: () => {
-        this.currentUser = null;
-      }
-    });
+    this.isAuthenticated = this.userStore.isAuthenticated();
+    this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
+    this.isAdmin = this.userStore.isAdmin();
+    this.currentUser = this.userStore.currentUser();
   }
 
   logout() {

@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -7,6 +7,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { UserService, User, PageResponse } from '../../services/user.service';
 import { CompanyService, Company } from '../../services/company.service';
 import { ProjectCreateModalComponent } from './project-create-modal.component';
@@ -380,42 +381,36 @@ export class ProjectsListComponent implements OnInit {
   // Create modal
   showCreateModal = false;
 
-  constructor(
-    private projectService: ProjectService,
-    private authService: AuthService,
-    private userService: UserService,
-    private companyService: CompanyService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly projectService = inject(ProjectService);
+  readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
+  private readonly companyService = inject(CompanyService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    this.isOwnerOrAdmin = this.authService.isOwnerOrAdmin();
-    this.isAdmin = this.authService.isAdmin();
-    this.loadCurrentUser();
-  }
-
-  loadCurrentUser() {
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.currentUser = user;
-        if (!this.isAdmin && user) {
-          // For OWNER and USER, set company filter to their company
-          this.filterCompanyId = user.companyId;
-          this.selectedCompanyName = user.companyName;
-        }
-        // Load companies and users after current user is loaded
-        this.loadCompanies();
-        this.loadUsers();
-        this.loadProjects();
-      },
-      error: () => {
-        this.currentUser = null;
-        // Still try to load if user loading fails
-        this.loadCompanies();
-        this.loadProjects();
+    this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
+    this.isAdmin = this.userStore.isAdmin();
+    
+    const user = this.userStore.currentUser();
+    if (user) {
+      this.currentUser = user;
+      if (!this.isAdmin) {
+        // For OWNER and USER, set company filter to their company
+        this.filterCompanyId = user.companyId;
+        this.selectedCompanyName = user.companyName;
       }
-    });
+      // Load companies and users after current user is loaded
+      this.loadCompanies();
+      this.loadUsers();
+      this.loadProjects();
+    } else {
+      this.currentUser = null;
+      // Still try to load if user loading fails
+      this.loadCompanies();
+      this.loadProjects();
+    }
   }
 
   loadCompanies() {

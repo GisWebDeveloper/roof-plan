@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { Company, CompanyService } from '../../services/company.service';
 import { CreateUserAdminRequest, UserService } from '../../services/user.service';
 import { Role, RoleService } from '../../services/role.service';
@@ -179,18 +180,17 @@ export class UserCreateComponent implements OnInit {
   saving = false;
   errorMessage = '';
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private companyService: CompanyService,
-    private roleService: RoleService,
-    private authService: AuthService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly companyService = inject(CompanyService);
+  private readonly roleService = inject(RoleService);
+  private readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    if (!this.authService.isAdmin()) {
+    if (!this.userStore.isAdmin()) {
       this.router.navigate(['/users']);
       return;
     }

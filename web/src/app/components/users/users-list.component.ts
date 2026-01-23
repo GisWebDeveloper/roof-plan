@@ -1,9 +1,10 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService, Company } from '../../services/company.service';
 @Component({
@@ -17,7 +18,7 @@ import { CompanyService, Company } from '../../services/company.service';
           <div class="user-info" *ngIf="currentUser">
             <span>{{ 'users.loggedInAs' | translate }}: {{ currentUser.name }} ({{ currentUser.roles.join(', ') }})</span>
           </div>
-          <div *ngIf="authService.isAdmin()">
+          <div *ngIf="userStore.isAdmin()">
             <button class="btn btn-sm btn-info" (click)="createUser()">{{ 'users.createBtn' | translate }}</button>
           </div>
         </div>
@@ -36,7 +37,7 @@ import { CompanyService, Company } from '../../services/company.service';
             <label>{{ 'common.email' | translate }}</label>
             <input class="filter-input" [value]="filterEmail" (input)="onFilterInput('email', $any($event.target).value)" placeholder="..." />
           </div>
-          <div class="filter-item" *ngIf="authService.isAdmin()">
+          <div class="filter-item" *ngIf="userStore.isAdmin()">
             <label>{{ 'common.company' | translate }}</label>
             <div class="company-dropdown" #companyDropdown>
               <div class="dropdown-trigger" (click)="toggleCompanyDropdown()">
@@ -141,7 +142,7 @@ import { CompanyService, Company } from '../../services/company.service';
                   {{ user.blocked ? ('common.active' | translate) : ('common.blocked' | translate) }}
                 </button>
                 <button 
-                  *ngIf="authService.isAdmin()"
+                  *ngIf="userStore.isAdmin()"
                   class="btn btn-sm btn-danger"
                   [disabled]="isCurrentUser(user)"
                   (click)="deleteUser(user.id)">
@@ -467,25 +468,34 @@ export class UsersListComponent implements OnInit {
   companyDropdownOpen = false;
   companySearchQuery = '';
 
-  constructor(
-    private userService: UserService,
-    public authService: AuthService,
-    private router: Router,
-    private translate: TranslateService,
-    private companyService: CompanyService
-  ) {}
+  private readonly userService = inject(UserService);
+  readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+  private readonly companyService = inject(CompanyService);
 
   ngOnInit() {
-    if (!this.authService.isOwnerOrAdmin()) {
+    if (!this.userStore.isOwnerOrAdmin()) {
       this.router.navigate(['/dashboard']);
       return;
     }
 
-    this.loadCurrentUser();
-    // loadUsers будет вызван в loadCurrentUser после установки фильтра
-    if (this.authService.isAdmin()) {
+    const user = this.userStore.currentUser();
+    if (user) {
+      this.currentUser = user;
+      // Для OWNER автоматически устанавливаем фильтр по его компании
+      if (this.userStore.isOwner() && !this.userStore.isAdmin()) {
+        this.filterCompanyName = user.companyName;
+      }
+    }
+    
+    if (this.userStore.isAdmin()) {
       this.loadCompanies();
     }
+    
+    // Загружаем пользователей после установки фильтра
+    this.loadUsers();
   }
 
   loadCompanies() {
@@ -550,30 +560,13 @@ export class UsersListComponent implements OnInit {
     }
   }
 
-  loadCurrentUser() {
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.currentUser = user;
-        // Для OWNER автоматически устанавливаем фильтр по его компании
-        if (this.authService.isOwner() && !this.authService.isAdmin() && user) {
-          this.filterCompanyName = user.companyName;
-        }
-        // Загружаем пользователей после установки фильтра
-        this.loadUsers();
-      },
-      error: () => {
-        this.authService.logout();
-        this.router.navigate(['/login']);
-      }
-    });
-  }
 
   loadUsers() {
     this.loading = true;
     
     // Для OWNER всегда применяем фильтр по его компании
     let companyNameFilter = this.filterCompanyName.trim() || undefined;
-    if (this.authService.isOwner() && !this.authService.isAdmin() && this.currentUser) {
+    if (this.userStore.isOwner() && !this.userStore.isAdmin() && this.currentUser) {
       companyNameFilter = this.currentUser.companyName;
     }
     
@@ -648,7 +641,7 @@ export class UsersListComponent implements OnInit {
     this.filterName = '';
     this.filterEmail = '';
     // Для OWNER не сбрасываем фильтр компании, он всегда должен быть установлен
-    if (this.authService.isAdmin()) {
+    if (this.userStore.isAdmin()) {
       this.filterCompanyName = '';
     } else if (this.currentUser) {
       // Для OWNER восстанавливаем фильтр по его компании
@@ -695,7 +688,7 @@ export class UsersListComponent implements OnInit {
   }
 
   canBlockUnblock(): boolean {
-    return this.authService.isOwnerOrAdmin();
+    return this.userStore.isOwnerOrAdmin();
   }
 
   isCurrentUser(user: User): boolean {

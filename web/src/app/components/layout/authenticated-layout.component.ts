@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule, RouterOutlet, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { UserService, User } from '../../services/user.service';
 import { Subscription, filter } from 'rxjs';
 
@@ -45,7 +46,7 @@ import { Subscription, filter } from 'rxjs';
 
             <div class="mx-2 h-6 w-px bg-white/20"></div>
 
-            @if (currentUser) {
+            @if (userStore.currentUser(); as currentUser) {
               <span class="text-sm text-white/90 hidden sm:inline">
                 {{ currentUser.name }} <span class="text-white/70">({{ currentUser.roles.join(', ') }})</span>
               </span>
@@ -71,17 +72,15 @@ import { Subscription, filter } from 'rxjs';
 })
 export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
-  private readonly userService = inject(UserService);
+  readonly userStore = inject(UserStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
 
   private routerSubscription?: Subscription;
-  private userSubscription?: Subscription;
 
   isOwnerOrAdmin = false;
   isAdmin = false;
-  currentUser: User | null = null;
   currentLang: 'ru' | 'kk' = 'kk';
   
   private readonly routeData = signal<any>(null);
@@ -119,7 +118,6 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.routerSubscription?.unsubscribe();
-    this.userSubscription?.unsubscribe();
   }
 
   setLang(lang: 'ru' | 'kk') {
@@ -129,26 +127,8 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
   }
 
   checkAuth() {
-    this.isOwnerOrAdmin = this.authService.isOwnerOrAdmin();
-    this.isAdmin = this.authService.isAdmin();
-
-    if (this.authService.isAuthenticated()) {
-      this.loadCurrentUser();
-    } else {
-      this.currentUser = null;
-    }
-  }
-
-  loadCurrentUser() {
-    this.userSubscription?.unsubscribe();
-    this.userSubscription = this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.currentUser = user;
-      },
-      error: () => {
-        this.currentUser = null;
-      }
-    });
+    this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
+    this.isAdmin = this.userStore.isAdmin();
   }
 
   logout() {

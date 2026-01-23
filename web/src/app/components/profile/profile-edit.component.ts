@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User, UpdateUserRequest } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -125,40 +126,28 @@ export class ProfileEditComponent implements OnInit {
   saving = false;
   errorMessage = '';
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private authService: AuthService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    if (!this.authService.isAuthenticated()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
     this.loadUser();
   }
 
   loadUser() {
     this.loading = true;
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.user = user;
-        this.initForm();
-        this.loading = false;
-      },
-      error: (error) => {
-        this.errorMessage = this.translate.instant('errors.failedLoadUser');
-        this.loading = false;
-        if (error.status === 401) {
-          this.authService.logout();
-          this.router.navigate(['/login']);
-        }
-      }
-    });
+    const user = this.userStore.currentUser();
+    if (user) {
+      this.user = user;
+      this.initForm();
+      this.loading = false;
+    } else {
+      this.errorMessage = this.translate.instant('errors.failedLoadUser');
+      this.loading = false;
+    }
   }
 
   initForm() {

@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -128,16 +129,15 @@ export class CompanyViewComponent implements OnInit {
   loading = true;
   errorMessage = '';
 
-  constructor(
-    private companyService: CompanyService,
-    private authService: AuthService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly companyService = inject(CompanyService);
+  private readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    if (!this.authService.isAdmin()) {
+    if (!this.userStore.isAdmin()) {
       this.router.navigate(['/dashboard']);
       return;
     }

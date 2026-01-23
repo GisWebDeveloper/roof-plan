@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -63,14 +64,14 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           <h3>{{ 'dashboard.quickActions' | translate }}</h3>
           <div class="actions-grid">
             <button 
-              *ngIf="authService.isOwnerOrAdmin()"
+              *ngIf="userStore.isOwnerOrAdmin()"
               class="action-card"
               (click)="goToUsers()">
               <span class="action-icon">👥</span>
               <span class="action-text">{{ 'dashboard.manageUsers' | translate }}</span>
             </button>
             <button 
-              *ngIf="authService.isAdmin()"
+              *ngIf="userStore.isAdmin()"
               class="action-card"
               (click)="goToCompanies()">
               <span class="action-icon">🏢</span>
@@ -231,41 +232,24 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
   `]
 })
 export class DashboardComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  readonly userStore = inject(UserStore);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+
   user: User | null = null;
   loading = true;
   errorMessage = '';
 
-  constructor(
-    private userService: UserService,
-    public authService: AuthService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
-
   ngOnInit() {
-    if (!this.authService.isAuthenticated()) {
-      this.router.navigate(['/login']);
-      return;
+    const user = this.userStore.currentUser();
+    if (user) {
+      this.user = user;
+      this.loading = false;
+    } else {
+      this.loading = false;
+      this.errorMessage = this.translate.instant('errors.failedLoadUser');
     }
-
-    this.loadUser();
-  }
-
-  loadUser() {
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.user = user;
-        this.loading = false;
-      },
-      error: (error) => {
-        this.errorMessage = this.translate.instant('errors.failedLoadUser');
-        this.loading = false;
-        if (error.status === 401) {
-          this.authService.logout();
-          this.router.navigate(['/login']);
-        }
-      }
-    });
   }
 
   editProfile() {

@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, UpdateUserRequest } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -133,20 +134,14 @@ export class PasswordChangeComponent implements OnInit {
   saving = false;
   errorMessage = '';
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private authService: AuthService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    if (!this.authService.isAuthenticated()) {
-      this.router.navigate(['/login']);
-      return;
-    }
-
     this.passwordForm = this.fb.group({
       password: ['', [Validators.required]],
       confirmPassword: ['', [Validators.required]]
@@ -173,11 +168,11 @@ export class PasswordChangeComponent implements OnInit {
         password: this.passwordForm.value.password
       };
 
-      // First get current user to get name
-      this.userService.getCurrentUser().subscribe({
-        next: (user) => {
-          request.name = user.name;
-          this.userService.updateOwnProfile(request).subscribe({
+      // Get current user name from store
+      const user = this.userStore.currentUser();
+      if (user) {
+        request.name = user.name;
+        this.userService.updateOwnProfile(request).subscribe({
             next: () => {
               this.router.navigate(['/dashboard']);
             },
@@ -186,12 +181,10 @@ export class PasswordChangeComponent implements OnInit {
               this.saving = false;
             }
           });
-        },
-        error: () => {
-          this.errorMessage = this.translate.instant('errors.failedLoadUser');
-          this.saving = false;
-        }
-      });
+      } else {
+        this.errorMessage = this.translate.instant('errors.failedLoadUser');
+        this.saving = false;
+      }
     }
   }
 

@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UserService, User, UpdateUserByAdminRequest } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { UserStore } from '../../services/user.store';
 import { Role, RoleService } from '../../services/role.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
@@ -78,7 +79,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             </label>
           </div>
 
-          <div class="form-group" *ngIf="authService.isAdmin()">
+          <div class="form-group" *ngIf="userStore.isAdmin()">
             <label>{{ 'common.roles' | translate }}</label>
             <div *ngFor="let role of availableRoles" class="checkbox-group">
               <label>
@@ -194,44 +195,32 @@ export class UserEditComponent implements OnInit {
   selectedRoleIds: number[] = [];
   availableRoles: Role[] = [];
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    public authService: AuthService,
-    private roleService: RoleService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  readonly userStore = inject(UserStore);
+  private readonly authService = inject(AuthService);
+  private readonly roleService = inject(RoleService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit() {
-    if (!this.authService.isOwnerOrAdmin()) {
+    if (!this.userStore.isOwnerOrAdmin()) {
       this.router.navigate(['/dashboard']);
       return;
     }
 
     this.availableRoles = this.roleService.getRoles();
 
+    const user = this.userStore.currentUser();
+    if (user) {
+      this.currentUser = user;
+    }
+    
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
-      // Load current user first, then load the user to edit
-      this.loadCurrentUser(() => {
-        this.loadUser(+id);
-      });
+      this.loadUser(+id);
     }
-  }
-
-  loadCurrentUser(callback?: () => void) {
-    this.userService.getCurrentUser().subscribe({
-      next: (user) => {
-        this.currentUser = user;
-        if (callback) callback();
-      },
-      error: () => {
-        // Ignore error, continue loading
-        if (callback) callback();
-      }
-    });
   }
 
   loadUser(id: number) {
@@ -300,7 +289,7 @@ export class UserEditComponent implements OnInit {
         phone: formValue.phone,
         password: formValue.password || undefined,
         blocked: formValue.blocked,
-        roleIds: this.authService.isAdmin() ? this.selectedRoleIds : undefined
+        roleIds: this.userStore.isAdmin() ? this.selectedRoleIds : undefined
       };
 
       this.userService.updateUser(this.user.id, request).subscribe({
@@ -320,6 +309,6 @@ export class UserEditComponent implements OnInit {
   }
 
   canBlockUnblock(): boolean {
-    return this.authService.isOwnerOrAdmin();
+    return this.userStore.isOwnerOrAdmin();
   }
 }

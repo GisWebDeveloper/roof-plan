@@ -5,9 +5,15 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { routes } from './app/app.routes';
 import { importProvidersFrom } from '@angular/core';
-import { TranslationModule } from './app/i18n/translation.module';
 import { authInterceptor } from './app/interceptors/auth.interceptor';
 import { provideToastr } from 'ngx-toastr';
+import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
+import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { HttpClient } from '@angular/common/http';
+
+export function httpTranslateLoader(http: HttpClient) {
+  return new TranslateHttpLoader(http, './assets/i18n/', '.json');
+}
 
 bootstrapApplication(AppComponent, {
   providers: [
@@ -21,6 +27,15 @@ bootstrapApplication(AppComponent, {
       positionClass: 'toast-top-right',
       preventDuplicates: true,
     }),
-    importProvidersFrom(TranslationModule)
+    importProvidersFrom(
+      TranslateModule.forRoot({
+        defaultLanguage: 'kk',
+        loader: {
+          provide: TranslateLoader,
+          useFactory: httpTranslateLoader,
+          deps: [HttpClient]
+        }
+      })
+    )
   ]
 }).catch(err => console.error(err));

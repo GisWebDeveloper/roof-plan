@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
 import { Router, CanActivateFn, ActivatedRouteSnapshot } from '@angular/router';
-import { AuthService } from '../services/auth.service';
+import { UserStore } from '../services/user.store';
 
 export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
-  const authService = inject(AuthService);
+  const userStore = inject(UserStore);
   const router = inject(Router);
 
   const requiredRoles = route.data['roles'] as string[];
@@ -12,7 +12,7 @@ export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
     return true;
   }
 
-  const hasRequiredRole = requiredRoles.some(role => authService.hasRole(role));
+  const hasRequiredRole = requiredRoles.some(role => userStore.hasRole(role));
 
   if (hasRequiredRole) {
     return true;
