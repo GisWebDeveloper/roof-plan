@@ -23,7 +23,7 @@ spring:
     baseline-on-migrate: true
 
 server:
-  port: ${SERVER_PORT:8089}
+  port: ${SERVER_PORT:8091}
 
 jwt:
   secret: ${JWT_SECRET:c2hhdHlyLXNlY3JldC1rZXktZm9yLWp3dC10b2tlbi1nZW5lcmF0aW9uLWNoYW5nZS1pbi1wcm9k}
