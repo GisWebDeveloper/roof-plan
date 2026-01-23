@@ -4,14 +4,11 @@ import { Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.component';
-
 @Component({
   selector: 'app-companies-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, AuthenticatedLayoutComponent],
+  imports: [CommonModule, RouterModule, TranslateModule],
   template: `
-    <app-authenticated-layout>
       <div class="companies-container">
         <div class="header-section">
           <h2>{{ 'companies.title' | translate }}</h2>
@@ -50,7 +47,6 @@ import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.com
         </table>
       </div>
       </div>
-    </app-authenticated-layout>
   `,
   styles: [`
     .companies-container {

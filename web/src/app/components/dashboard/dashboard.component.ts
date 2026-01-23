@@ -4,15 +4,13 @@ import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, AuthenticatedLayoutComponent],
+  imports: [CommonModule, RouterModule, TranslateModule],
   template: `
-    <app-authenticated-layout>
-      <div class="dashboard-container">
+    <div class="dashboard-container">
       <div class="dashboard-card">
         <h2>{{ 'dashboard.title' | translate }}</h2>
         
@@ -82,7 +80,6 @@ import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.com
         </div>
       </div>
     </div>
-    </app-authenticated-layout>
   `,
   styles: [`
     .dashboard-container {

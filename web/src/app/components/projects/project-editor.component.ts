@@ -2,7 +2,6 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, Vie
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.component';
 import { FormsModule } from '@angular/forms';
 import { ProjectItem, ProjectService } from '../../services/project.service';
 
@@ -19,7 +18,7 @@ import { unByKey } from 'ol/Observable';
 @Component({
   selector: 'app-project-editor',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, AuthenticatedLayoutComponent, FormsModule],
+  imports: [CommonModule, RouterModule, TranslateModule, FormsModule],
   templateUrl: './project-editor.component.html',
   styleUrl: './project-editor.component.scss'
 })

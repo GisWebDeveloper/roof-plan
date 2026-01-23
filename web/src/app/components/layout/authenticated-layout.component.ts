@@ -1,6 +1,6 @@
-import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule, NavigationEnd } from '@angular/router';
+import { Router, RouterModule, RouterOutlet, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
 import { UserService, User } from '../../services/user.service';
@@ -9,7 +9,7 @@ import { Subscription, filter } from 'rxjs';
 @Component({
   selector: 'app-authenticated-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, RouterOutlet, TranslateModule],
   template: `
     <div class="min-h-screen flex flex-col">
       <header class="sticky top-0 z-50 bg-slate-900 text-white border-b border-slate-800">
@@ -59,22 +59,21 @@ import { Subscription, filter } from 'rxjs';
       </header>
       <main
         class="flex-1 w-full"
-        [class.max-w-7xl]="!fullBleed"
-        [class.mx-auto]="!fullBleed"
-        [class.px-4]="!fullBleed"
-        [class.py-6]="!fullBleed">
-        <ng-content></ng-content>
+        [class.max-w-7xl]="!fullBleed()"
+        [class.mx-auto]="!fullBleed()"
+        [class.px-4]="!fullBleed()"
+        [class.py-6]="!fullBleed()">
+        <router-outlet></router-outlet>
       </main>
     </div>
   `,
   styles: [``]
 })
 export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
-  @Input() fullBleed = false;
-
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
 
   private routerSubscription?: Subscription;
@@ -84,6 +83,13 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
   isAdmin = false;
   currentUser: User | null = null;
   currentLang: 'ru' | 'kk' = 'kk';
+  
+  private readonly routeData = signal<any>(null);
+  
+  fullBleed = computed(() => {
+    const data = this.routeData();
+    return data?.fullBleed === true;
+  });
 
   ngOnInit() {
     const saved = (localStorage.getItem('lang') as 'ru' | 'kk' | null);
@@ -91,14 +97,24 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
     this.translate.setDefaultLang('kk');
     this.translate.use(this.currentLang);
 
+    this.updateRouteData();
     this.checkAuth();
     
     // Subscribe only to NavigationEnd events to avoid unnecessary checks
     this.routerSubscription = this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe(() => {
+        this.updateRouteData();
         this.checkAuth();
       });
+  }
+
+  private updateRouteData() {
+    let route = this.route;
+    while (route.firstChild) {
+      route = route.firstChild;
+    }
+    this.routeData.set(route.snapshot.data);
   }
 
   ngOnDestroy() {

@@ -9,15 +9,13 @@ import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 import { UserService, User, PageResponse } from '../../services/user.service';
 import { CompanyService, Company } from '../../services/company.service';
-import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.component';
 import { ProjectCreateModalComponent } from './project-create-modal.component';
 
 @Component({
   selector: 'app-projects-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, AuthenticatedLayoutComponent, FormsModule, ProjectCreateModalComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, FormsModule, ProjectCreateModalComponent],
   template: `
-    <app-authenticated-layout>
       <div class="card-paper p-6">
           <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-semibold text-slate-900">{{ 'projects.title' | translate }}</h1>
@@ -271,7 +269,6 @@ import { ProjectCreateModalComponent } from './project-create-modal.component';
             </div>
           </div>
         </div>
-    </app-authenticated-layout>
   `,
   styles: [`
     .company-dropdown, .user-dropdown {

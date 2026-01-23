@@ -6,14 +6,11 @@ import { UserService, User } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService, Company } from '../../services/company.service';
-import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.component';
-
 @Component({
   selector: 'app-users-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FormsModule, AuthenticatedLayoutComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, FormsModule],
   template: `
-    <app-authenticated-layout>
       <div class="users-container">
         <div class="header-section">
           <h2>{{ 'users.title' | translate }}</h2>
@@ -172,7 +169,6 @@ import { AuthenticatedLayoutComponent } from '../layout/authenticated-layout.com
         </div>
       </div>
       </div>
-    </app-authenticated-layout>
   `,
   styles: [`
     .users-container {

@@ -1,89 +1,84 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './components/home/home.component';
-import { LoginComponent } from './components/login/login.component';
-import { DashboardComponent } from './components/dashboard/dashboard.component';
-import { UsersListComponent } from './components/users/users-list.component';
-import { UserViewComponent } from './components/users/user-view.component';
-import { UserEditComponent } from './components/users/user-edit.component';
-import { UserCreateComponent } from './components/users/user-create.component';
-import { CompaniesListComponent } from './components/companies/companies-list.component';
-import { CompanyEditComponent } from './components/companies/company-edit.component';
-import { CompanyViewComponent } from './components/companies/company-view.component';
-import { ProfileEditComponent } from './components/profile/profile-edit.component';
-import { PasswordChangeComponent } from './components/profile/password-change.component';
-import { ProjectsListComponent } from './components/projects/projects-list.component';
-import { ProjectEditorComponent } from './components/projects/project-editor.component';
 import { authGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
-  { path: 'login', component: LoginComponent },
   { 
-    path: 'dashboard', 
-    component: DashboardComponent,
-    canActivate: [authGuard]
+    path: '', 
+    loadComponent: () => import('./components/home/home.component').then(m => m.HomeComponent)
   },
   { 
-    path: 'profile/edit', 
-    component: ProfileEditComponent,
-    canActivate: [authGuard]
-  },
-  { 
-    path: 'profile/password', 
-    component: PasswordChangeComponent,
-    canActivate: [authGuard]
-  },
-  { 
-    path: 'users', 
-    component: UsersListComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['OWNER', 'ADMIN'] }
+    path: 'login', 
+    loadComponent: () => import('./components/login/login.component').then(m => m.LoginComponent)
   },
   {
-    path: 'users/new',
-    component: UserCreateComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] }
-  },
-  { 
-    path: 'users/:id', 
-    component: UserViewComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['OWNER', 'ADMIN'] }
-  },
-  { 
-    path: 'users/:id/edit', 
-    component: UserEditComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['OWNER', 'ADMIN'] }
-  },
-  { 
-    path: 'companies', 
-    component: CompaniesListComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] }
-  },
-  { 
-    path: 'companies/:id', 
-    component: CompanyViewComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] }
-  },
-  { 
-    path: 'companies/:id/edit', 
-    component: CompanyEditComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] }
-  },
-  { 
-    path: 'projects', 
-    component: ProjectsListComponent,
-    canActivate: [authGuard]
-  },
-  {
-    path: 'projects/:id/editor',
-    component: ProjectEditorComponent,
-    canActivate: [authGuard]
+    path: '',
+    loadComponent: () => import('./components/layout/authenticated-layout.component').then(m => m.AuthenticatedLayoutComponent),
+    canActivate: [authGuard],
+    children: [
+      { 
+        path: 'dashboard', 
+        loadComponent: () => import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent)
+      },
+      { 
+        path: 'profile/edit', 
+        loadComponent: () => import('./components/profile/profile-edit.component').then(m => m.ProfileEditComponent)
+      },
+      { 
+        path: 'profile/password', 
+        loadComponent: () => import('./components/profile/password-change.component').then(m => m.PasswordChangeComponent)
+      },
+      { 
+        path: 'users', 
+        loadComponent: () => import('./components/users/users-list.component').then(m => m.UsersListComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['OWNER', 'ADMIN'] }
+      },
+      {
+        path: 'users/new',
+        loadComponent: () => import('./components/users/user-create.component').then(m => m.UserCreateComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
+      },
+      { 
+        path: 'users/:id', 
+        loadComponent: () => import('./components/users/user-view.component').then(m => m.UserViewComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['OWNER', 'ADMIN'] }
+      },
+      { 
+        path: 'users/:id/edit', 
+        loadComponent: () => import('./components/users/user-edit.component').then(m => m.UserEditComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['OWNER', 'ADMIN'] }
+      },
+      { 
+        path: 'companies', 
+        loadComponent: () => import('./components/companies/companies-list.component').then(m => m.CompaniesListComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
+      },
+      { 
+        path: 'companies/:id', 
+        loadComponent: () => import('./components/companies/company-view.component').then(m => m.CompanyViewComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
+      },
+      { 
+        path: 'companies/:id/edit', 
+        loadComponent: () => import('./components/companies/company-edit.component').then(m => m.CompanyEditComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
+      },
+      { 
+        path: 'projects', 
+        loadComponent: () => import('./components/projects/projects-list.component').then(m => m.ProjectsListComponent)
+      },
+      {
+        path: 'projects/:id/editor',
+        loadComponent: () => import('./components/projects/project-editor.component').then(m => m.ProjectEditorComponent),
+        data: { fullBleed: true }
+      }
+    ]
   }
 ];
