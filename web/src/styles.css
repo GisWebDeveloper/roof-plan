@@ -1,4 +1,5 @@
 @import 'ol/ol.css';
+@import 'ngx-toastr/toastr';
 
 @tailwind base;
 @tailwind components;
