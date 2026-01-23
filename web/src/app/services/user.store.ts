@@ -6,23 +6,26 @@ import { User } from './user.service';
 })
 export class UserStore {
   private readonly user = signal<User | null>(null);
+  // Signal to track token presence for reactive updates
+  private readonly hasToken = signal<boolean>(!!localStorage.getItem('token'));
 
   readonly currentUser = this.user.asReadonly();
 
-  private readonly _isAuthenticated = computed(() => {
-    return !!localStorage.getItem('token');
+  readonly isAuthenticated = computed(() => {
+    // Check both user signal and token signal for reactive updates
+    return this.hasToken() && !!this.user();
   });
-
-  isAuthenticated(): boolean {
-    return this._isAuthenticated();
-  }
 
   setUser(user: User | null): void {
     this.user.set(user);
+    // Update token signal when user is set
+    this.hasToken.set(!!localStorage.getItem('token'));
   }
 
   clearUser(): void {
     this.user.set(null);
+    // Update token signal when user is cleared
+    this.hasToken.set(false);
   }
 
   getToken(): string | null {
@@ -45,15 +48,9 @@ export class UserStore {
     }
   }
 
-  isAdmin(): boolean {
-    return this.hasRole('ADMIN');
-  }
+  readonly isAdmin = computed(() => this.hasRole('ADMIN'));
 
-  isOwner(): boolean {
-    return this.hasRole('OWNER');
-  }
+  readonly isOwner = computed(() => this.hasRole('OWNER'));
 
-  isOwnerOrAdmin(): boolean {
-    return this.isOwner() || this.isAdmin();
-  }
+  readonly isOwnerOrAdmin = computed(() => this.isOwner() || this.isAdmin());
 }

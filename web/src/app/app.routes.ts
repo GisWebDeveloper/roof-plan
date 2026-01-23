@@ -13,7 +13,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    loadComponent: () => import('./components/layout/authenticated-layout.component').then(m => m.AuthenticatedLayoutComponent),
+    loadComponent: () => import('./layout/authenticated-layout.component').then(m => m.AuthenticatedLayoutComponent),
     canActivate: [authGuard],
     children: [
       { 

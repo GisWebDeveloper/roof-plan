@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, AfterViewInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, AfterViewInit, inject, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -47,39 +47,44 @@ interface Shape {
           </div>
           
           <nav class="flex items-center gap-4">
-            <div *ngIf="!isAuthenticated" class="flex items-center gap-3">
-              <select 
-                class="bg-white/5 border border-white/30 px-2 py-1.5 text-sm" 
-                [value]="currentLang" 
-                (change)="setLang($any($event.target).value)">
-                <option value="ru">RU</option>
-                <option value="kk">KK</option>
-              </select>
-              <a 
-                routerLink="/login" 
-                class="bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium transition-colors border border-blue-700">
-                {{ 'home.login' | translate }}
-              </a>
-            </div>
+            @if (!isAuthenticated()) {
+              <div class="flex items-center gap-3">
+                <select 
+                  class="bg-white/5 border border-white/30 px-2 py-1.5 text-sm" 
+                  [value]="currentLang" 
+                  (change)="setLang($any($event.target).value)">
+                  <option value="ru">RU</option>
+                  <option value="kk">KK</option>
+                </select>
+                <a 
+                  routerLink="/login" 
+                  class="bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium transition-colors border border-blue-700">
+                  {{ 'home.login' | translate }}
+                </a>
+              </div>
+            }
 
-            <div *ngIf="isAuthenticated" class="flex items-center gap-3">
+            @if (isAuthenticated()) {
+              <div class="flex items-center gap-3">
               <a 
                 routerLink="/dashboard" 
                 class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
                 {{ 'nav.dashboard' | translate }}
               </a>
-              <a 
-                *ngIf="isOwnerOrAdmin" 
-                routerLink="/users" 
-                class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
-                {{ 'nav.users' | translate }}
-              </a>
-              <a 
-                *ngIf="isAdmin" 
-                routerLink="/companies" 
-                class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
-                {{ 'nav.companies' | translate }}
-              </a>
+              @if (isOwnerOrAdmin()) {
+                <a 
+                  routerLink="/users" 
+                  class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
+                  {{ 'nav.users' | translate }}
+                </a>
+              }
+              @if (isAdmin()) {
+                <a 
+                  routerLink="/companies" 
+                  class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
+                  {{ 'nav.companies' | translate }}
+                </a>
+              }
 
               <div class="mx-2 h-6 w-px bg-white/20"></div>
 
@@ -93,16 +98,19 @@ interface Shape {
 
               <div class="mx-2 h-6 w-px bg-white/10"></div>
 
-              <span class="text-sm text-white/90 hidden sm:inline" *ngIf="currentUser">
-                {{ currentUser.name }}
-              </span>
+              @if (currentUser(); as user) {
+                <span class="text-sm text-white/90 hidden sm:inline">
+                  {{ user.name }}
+                </span>
+              }
 
               <button 
                 (click)="logout()" 
                 class="bg-white/10 hover:bg-white/15 border border-white/15 rounded px-3 py-2 text-sm transition-colors">
                 {{ 'nav.logout' | translate }}
               </button>
-            </div>
+              </div>
+            }
           </nav>
         </div>
       </header>
@@ -185,7 +193,8 @@ interface Shape {
             [class.w-80]="sidebarOpen"
             [class.w-0]="!sidebarOpen"
             [class.overflow-hidden]="!sidebarOpen">
-            <div class="p-4" *ngIf="sidebarOpen">
+            @if (sidebarOpen) {
+              <div class="p-4">
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-semibold text-slate-900">{{ 'editor.shapes' | translate }}</h3>
                 <button 
@@ -199,40 +208,45 @@ interface Shape {
 
               <!-- Shapes list -->
               <div class="space-y-2 mb-6">
-                <div 
-                  *ngFor="let shape of shapes; let i = index"
-                  (click)="selectShape(shape.id)"
-                  [class.bg-blue-50]="selectedShapeId === shape.id"
-                  [class.border-blue-500]="selectedShapeId === shape.id"
-                  class="p-3 border border-slate-200 rounded-md cursor-pointer hover:bg-slate-50 transition-colors">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                      <div 
-                        class="w-4 h-4 rounded"
-                        [style.background-color]="shape.color"></div>
-                      <span class="text-sm font-medium text-slate-900">
-                        {{ shape.type === 'polygon' ? ('editor.polygon' | translate) : ('editor.square' | translate) }} #{{ i + 1 }}
-                      </span>
+                @for (shape of shapes; track shape.id; let i = $index) {
+                  <div 
+                    (click)="selectShape(shape.id)"
+                    [class.bg-blue-50]="selectedShapeId === shape.id"
+                    [class.border-blue-500]="selectedShapeId === shape.id"
+                    class="p-3 border border-slate-200 rounded-md cursor-pointer hover:bg-slate-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <div 
+                          class="w-4 h-4 rounded"
+                          [style.background-color]="shape.color"></div>
+                        <span class="text-sm font-medium text-slate-900">
+                          {{ shape.type === 'polygon' ? ('editor.polygon' | translate) : ('editor.square' | translate) }} #{{ i + 1 }}
+                        </span>
+                      </div>
+                      <button 
+                        (click)="deleteShape(shape.id); $event.stopPropagation()"
+                        class="text-red-500 hover:text-red-700 text-sm">
+                        {{ 'common.delete' | translate }}
+                      </button>
                     </div>
-                    <button 
-                      (click)="deleteShape(shape.id); $event.stopPropagation()"
-                      class="text-red-500 hover:text-red-700 text-sm">
-                      {{ 'common.delete' | translate }}
-                    </button>
+                    <div class="text-xs text-slate-500 mt-1">
+                      {{ shape.points.length }} {{ shape.type === 'polygon' ? ('editor.vertices' | translate) : ('editor.corners' | translate) }}
+                    </div>
                   </div>
-                  <div class="text-xs text-slate-500 mt-1">
-                    {{ shape.points.length }} {{ shape.type === 'polygon' ? ('editor.vertices' | translate) : ('editor.corners' | translate) }}
+                }
+                @if (shapes.length === 0) {
+                  <div class="text-sm text-slate-500 text-center py-4">
+                    {{ 'editor.noShapes' | translate }}
                   </div>
-                </div>
-                <div *ngIf="shapes.length === 0" class="text-sm text-slate-500 text-center py-4">
-                  {{ 'editor.noShapes' | translate }}
-                </div>
+                }
               </div>
 
               <!-- Selected shape properties -->
-              <div *ngIf="selectedShapeId" class="border-t border-slate-200 pt-4">
-                <h4 class="text-sm font-semibold text-slate-900 mb-3">{{ 'editor.properties' | translate }}</h4>
-                <div *ngIf="getSelectedShape() as shape" class="space-y-3">
+              @if (selectedShapeId) {
+                <div class="border-t border-slate-200 pt-4">
+                  <h4 class="text-sm font-semibold text-slate-900 mb-3">{{ 'editor.properties' | translate }}</h4>
+                  @if (getSelectedShape(); as shape) {
+                    <div class="space-y-3">
                   <div>
                     <label class="block text-xs text-slate-600 mb-1">{{ 'editor.color' | translate }}</label>
                     <input 
@@ -247,24 +261,28 @@ interface Shape {
                       {{ shape.type === 'polygon' ? ('editor.polygon' | translate) : ('editor.square' | translate) }}
                     </div>
                   </div>
-                  <div>
-                    <label class="block text-xs text-slate-600 mb-1">{{ 'editor.vertices' | translate }}</label>
-                    <div class="text-sm text-slate-900">{{ shape.points.length }}</div>
-                  </div>
+                      <div>
+                        <label class="block text-xs text-slate-600 mb-1">{{ 'editor.vertices' | translate }}</label>
+                        <div class="text-sm text-slate-900">{{ shape.points.length }}</div>
+                      </div>
+                    </div>
+                  }
                 </div>
+              }
               </div>
-            </div>
+            }
           </div>
 
           <!-- Toggle button (when sidebar is closed) -->
-          <button 
-            *ngIf="!sidebarOpen"
-            (click)="sidebarOpen = true"
-            class="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-slate-200 rounded-r-md px-2 py-4 shadow-md hover:bg-slate-50 transition-colors">
-            <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-            </svg>
-          </button>
+          @if (!sidebarOpen) {
+            <button 
+              (click)="sidebarOpen = true"
+              class="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-slate-200 rounded-r-md px-2 py-4 shadow-md hover:bg-slate-50 transition-colors">
+              <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          }
 
           <!-- Map container -->
           <div class="flex-1 overflow-hidden relative">
@@ -278,11 +296,17 @@ interface Shape {
 
           <!-- Hint -->
           <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-md shadow-lg text-xs text-slate-600 max-w-xs">
-            <div *ngIf="currentTool === 'polygon'">{{ 'editor.hintPolygon' | translate }}</div>
-            <div *ngIf="currentTool === 'square'">{{ 'editor.hintSquare' | translate }}</div>
-            <div class="mt-1 text-slate-500" *ngIf="selectedShapeId">
-              {{ 'common.delete' | translate }}: Delete
-            </div>
+            @if (currentTool === 'polygon') {
+              <div>{{ 'editor.hintPolygon' | translate }}</div>
+            }
+            @if (currentTool === 'square') {
+              <div>{{ 'editor.hintSquare' | translate }}</div>
+            }
+            @if (selectedShapeId) {
+              <div class="mt-1 text-slate-500">
+                {{ 'common.delete' | translate }}: Delete
+              </div>
+            }
           </div>
           </div>
         </div>
@@ -306,10 +330,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   modifyInteraction?: Modify;
   selectInteraction?: Select;
 
-  isAuthenticated = false;
-  isOwnerOrAdmin = false;
-  isAdmin = false;
-  currentUser: User | null = null;
   currentLang: 'ru' | 'kk' = 'kk';
 
   // Editor state
@@ -341,16 +361,17 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
 
+  // Reactive auth state (must be after inject() calls)
+  readonly isAuthenticated = this.userStore.isAuthenticated;
+  readonly isOwnerOrAdmin = this.userStore.isOwnerOrAdmin;
+  readonly isAdmin = this.userStore.isAdmin;
+  readonly currentUser = this.userStore.currentUser;
+
   ngOnInit() {
     const saved = (localStorage.getItem('lang') as 'ru' | 'kk' | null);
     this.currentLang = saved ?? 'kk';
     this.translate.setDefaultLang('kk');
     this.translate.use(this.currentLang);
-
-    this.checkAuth();
-    this.router.events.subscribe(() => {
-      this.checkAuth();
-    });
   }
 
   ngAfterViewInit() {
@@ -512,17 +533,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.translate.use(lang);
   }
 
-  checkAuth() {
-    this.isAuthenticated = this.userStore.isAuthenticated();
-    this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
-    this.isAdmin = this.userStore.isAdmin();
-    this.currentUser = this.userStore.currentUser();
-  }
-
   logout() {
     this.authService.logout();
-    this.isAuthenticated = false;
-    this.currentUser = null;
     this.router.navigate(['/']);
   }
 

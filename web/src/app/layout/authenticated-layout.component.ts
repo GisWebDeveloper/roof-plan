@@ -2,10 +2,9 @@ import { Component, OnInit, OnDestroy, inject, computed, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule, RouterOutlet, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthService } from '../../services/auth.service';
-import { UserStore } from '../../services/user.store';
-import { UserService, User } from '../../services/user.service';
-import { Subscription, filter } from 'rxjs';
+import { AuthService } from '../services/auth.service';
+import { UserStore } from '../services/user.store';
+ import { Subscription, filter } from 'rxjs';
 
 @Component({
   selector: 'app-authenticated-layout',
@@ -26,12 +25,12 @@ import { Subscription, filter } from 'rxjs';
             <a routerLink="/projects" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
               {{ 'nav.projects' | translate }}
             </a>
-            @if (isOwnerOrAdmin) {
+            @if (isOwnerOrAdmin()) {
               <a routerLink="/users" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
                 {{ 'nav.users' | translate }}
               </a>
             }
-            @if (isAdmin) {
+            @if (isAdmin()) {
               <a routerLink="/companies" routerLinkActive="bg-white/15" class="px-3 py-2 text-sm hover:bg-white/10 transition-colors border border-transparent hover:border-white/20">
                 {{ 'nav.companies' | translate }}
               </a>
@@ -79,8 +78,6 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
 
   private routerSubscription?: Subscription;
 
-  isOwnerOrAdmin = false;
-  isAdmin = false;
   currentLang: 'ru' | 'kk' = 'kk';
   
   private readonly routeData = signal<any>(null);
@@ -90,6 +87,10 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
     return data?.fullBleed === true;
   });
 
+  // Reactive auth state from UserStore (initialized after inject)
+  readonly isOwnerOrAdmin = this.userStore.isOwnerOrAdmin;
+  readonly isAdmin = this.userStore.isAdmin;
+
   ngOnInit() {
     const saved = (localStorage.getItem('lang') as 'ru' | 'kk' | null);
     this.currentLang = saved ?? 'kk';
@@ -97,14 +98,12 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
     this.translate.use(this.currentLang);
 
     this.updateRouteData();
-    this.checkAuth();
     
-    // Subscribe only to NavigationEnd events to avoid unnecessary checks
+    // Subscribe only to NavigationEnd events to update route data
     this.routerSubscription = this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe(() => {
         this.updateRouteData();
-        this.checkAuth();
       });
   }
 
@@ -124,11 +123,6 @@ export class AuthenticatedLayoutComponent implements OnInit, OnDestroy {
     this.currentLang = lang;
     localStorage.setItem('lang', lang);
     this.translate.use(lang);
-  }
-
-  checkAuth() {
-    this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
-    this.isAdmin = this.userStore.isAdmin();
   }
 
   logout() {

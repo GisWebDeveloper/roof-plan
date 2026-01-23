@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { UserStore } from './user.store';
+import { User } from './user.service';
 
 export interface AuthRequest {
   login: string; // email или phone
@@ -44,6 +45,19 @@ export class AuthService {
           if (response.token) {
             localStorage.setItem('token', response.token);
             localStorage.setItem('userRoles', JSON.stringify(response.roles));
+            
+            // Set user in store to avoid additional API call in auth guard
+            const user: User = {
+              id: response.id,
+              name: response.name,
+              email: response.email,
+              phone: response.phone,
+              companyId: response.companyId,
+              companyName: response.companyName,
+              roles: response.roles,
+              blocked: false // Newly logged in user shouldn't be blocked
+            };
+            this.userStore.setUser(user);
           }
         })
       );
@@ -56,6 +70,19 @@ export class AuthService {
           if (response.token) {
             localStorage.setItem('token', response.token);
             localStorage.setItem('userRoles', JSON.stringify(response.roles));
+            
+            // Set user in store to avoid additional API call in auth guard
+            const user: User = {
+              id: response.id,
+              name: response.name,
+              email: response.email,
+              phone: response.phone,
+              companyId: response.companyId,
+              companyName: response.companyName,
+              roles: response.roles,
+              blocked: false // Newly registered user shouldn't be blocked
+            };
+            this.userStore.setUser(user);
           }
         })
       );

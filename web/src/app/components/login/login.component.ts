@@ -101,12 +101,16 @@ export class LoginComponent implements OnInit {
   }
 
   onSubmit() {
+    // Mark all fields as touched to trigger validation
+    this.loginForm.markAllAsTouched();
+    
     if (this.loginForm.valid) {
       this.loading = true;
       this.errorMessage = '';
       
       this.authService.login(this.loginForm.value).subscribe({
         next: () => {
+          this.loading = false;
           this.router.navigate(['/dashboard']);
         },
         error: (error) => {
