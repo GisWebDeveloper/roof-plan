@@ -1,0 +1,31 @@
+<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- Roof outline -->
+  <polyline
+    points="
+      4,5
+      85,5
+      85,55
+      55,55
+      55,35
+      5,35
+      5,5"
+    fill="none"
+    stroke="black"
+    stroke-width="2"/>
+
+  <!-- Horizontal ridge (left wing) -->
+  <line x1="5" y1="20" x2="70" y2="20"
+        stroke="black" stroke-width="2"/>
+
+  <!-- Vertical ridge (right wing) -->
+  <line x1="70" y1="20" x2="70" y2="55"
+        stroke="black" stroke-width="2"/>
+
+  <!-- Hip at inner corner -->
+  <line x1="85" y1="5" x2="70" y2="20"
+        stroke="black" stroke-width="2"/>
+
+   <!-- Hip at inner corner -->
+  <line x1="70" y1="20" x2="55" y2="35"
+        stroke="black" stroke-width="2"/>     
+</svg>

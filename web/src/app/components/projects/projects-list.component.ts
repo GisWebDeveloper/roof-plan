@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 import { UserService, User, PageResponse } from '../../services/user.service';
@@ -684,14 +686,59 @@ export class ProjectsListComponent implements OnInit {
     this.showCreateModal = true;
   }
 
-  onCreateProject(data: { name: string; type: 'template' | 'side'; template?: string }): void {
+  onCreateProject(data: { name: string; type: 'template' | 'side'; template?: string; sideLengths?: Record<string, number>; items?: any[] }): void {
     this.projectService.createProject({ name: data.name }).subscribe({
-      next: () => {
+      next: (project) => {
+        // If template project with items, create items
+        if (data.items && data.items.length > 0) {
+          this.createProjectItems(project.id, data.items);
+        } else {
+          // Navigate to editor for blank projects
+          this.router.navigate(['/projects', project.id, 'editor']);
+        }
         this.loadProjects();
       },
       error: (error) => {
         console.error('Error creating project:', error);
         alert(this.translate.instant('errors.failedCreateProject'));
+      }
+    });
+  }
+
+  createProjectItems(projectId: number, items: any[]): void {
+    if (!items || items.length === 0) {
+      this.router.navigate(['/projects', projectId, 'editor']);
+      return;
+    }
+
+    console.log('Creating project items:', items.length, items);
+
+    const createObservables = items.map((item, index) => {
+      console.log(`Creating item ${index + 1}/${items.length}:`, item.name, item.data ? 'with data' : 'no data');
+      return this.projectService.createProjectItem(projectId, {
+        name: item.name,
+        data: item.data
+      }).pipe(
+        catchError((error) => {
+          console.error(`Error creating project item ${index + 1} (${item.name}):`, error);
+          return of(null); // Continue even if one fails
+        })
+      );
+    });
+
+    forkJoin(createObservables).subscribe({
+      next: (results) => {
+        const successCount = results.filter(r => r !== null).length;
+        console.log(`Successfully created ${successCount}/${items.length} items`);
+        // Small delay to ensure items are saved on server
+        setTimeout(() => {
+          this.router.navigate(['/projects', projectId, 'editor']);
+        }, 800);
+      },
+      error: (error) => {
+        console.error('Error creating project items:', error);
+        // Navigate anyway
+        this.router.navigate(['/projects', projectId, 'editor']);
       }
     });
   }

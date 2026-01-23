@@ -1,0 +1,77 @@
+{
+  "templateId": "template-1",
+  "name": "Template 1",
+  "description": "Rectangular roof divided into 2 horizontal sections",
+  "sides": [
+    {
+      "id": "side-l",
+      "name": "L",
+      "length": 40,
+      "color":"#6A1B9A"
+    },
+    {
+      "id": "side-a",
+      "name": "A",
+      "length": 20,
+      "color":"#2E7D32"
+    },
+    {
+      "id": "side-b",
+      "name": "B",
+      "length": 20,
+      "color":"#EF6C00"
+    }
+  ],
+  "geom":{
+    "type": "GeometryCollection",
+    "geometries": [
+  
+      
+  
+      {
+        "type": "LineString",
+        "coordinates": [[0, 0], [40, 0]],
+        "properties": { "group": "A_C_RIDGE", "name": "A", "length": 40 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[40, 20], [0, 20]],
+        "properties": { "group": "A_C_RIDGE", "name": "C", "length": 40 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 10], [40, 10]],
+        "properties": { "group": "A_C_RIDGE", "name": "RIDGE", "length": 40 }
+      },
+  
+      
+  
+      {
+        "type": "LineString",
+        "coordinates": [[0, 0], [0, 10]],
+        "properties": { "group": "D1_B1", "name": "A", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[40, 0], [40, 10]],
+        "properties": { "group": "D1_B1", "name": "A", "length": 10 }
+      },
+  
+      
+  
+      {
+        "type": "LineString",
+        "coordinates": [[0, 10], [0, 20]],
+        "properties": { "group": "D2_B2", "name": "B", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[40, 10], [40, 20]],
+        "properties": { "group": "D2_B2", "name": "B", "length": 10 }
+      }
+  
+    ]
+  }
+  
+  
+}

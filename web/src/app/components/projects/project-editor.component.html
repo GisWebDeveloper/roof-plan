@@ -1,26 +1,47 @@
 <app-authenticated-layout [fullBleed]="true">
   <div class="h-[calc(100vh-64px)] flex flex-col">
+    <!-- Project Name and Save Button -->
     <div class="border-b border-slate-300 bg-white px-4 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="text-xl font-semibold text-slate-900">{{ 'projects.editor.title' | translate }}</h1>
-        <div class="text-sm text-slate-600">
-          {{ 'common.id' | translate }}: {{ projectId }}
-        </div>
-      </div>
-
-      <button class="btn-secondary" (click)="goBack()">
-        {{ 'common.back' | translate }}
+      <h1 class="text-xl font-semibold text-slate-900">{{ projectName || ('projects.editor.title' | translate) }}</h1>
+      <button 
+        class="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2 border-0"
+        (click)="saveProject()"
+        [disabled]="saving">
+        {{ saving ? ('common.saving' | translate) : ('common.save' | translate) }}
       </button>
     </div>
 
     <div class="flex flex-1 min-h-0">
+      <!-- Toggle Sidebar Button -->
+      <button
+        *ngIf="!sidebarVisible"
+        class="absolute left-0 top-[calc(64px+57px)] z-10 bg-white border-r border-b border-slate-300 px-2 py-4 hover:bg-slate-50"
+        (click)="toggleSidebar()"
+        title="{{ 'projects.editor.toggleSidebar' | translate }}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-5 w-5 text-slate-600">
+          <path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </svg>
+      </button>
+
       <!-- Sidebar -->
-      <aside class="w-80 shrink-0 border-r border-slate-400 bg-white overflow-auto">
+      <aside 
+        *ngIf="sidebarVisible"
+        class="w-80 shrink-0 border-r border-slate-400 bg-white overflow-auto flex flex-col">
         <div class="border-b border-slate-300 px-4 py-3 flex items-center justify-between">
           <div class="text-sm font-semibold text-slate-900">{{ 'projects.items.title' | translate }}</div>
-          <button class="btn-primary text-sm px-3 py-1" (click)="createItem()">
-            {{ 'projects.items.create' | translate }}
-          </button>
+          <div class="flex items-center gap-2">
+            <button class="btn-primary text-sm px-3 py-1" (click)="createItem()">
+              {{ 'projects.items.create' | translate }}
+            </button>
+            <button
+              class="btn-secondary text-sm px-2 py-1"
+              (click)="toggleSidebar()"
+              title="{{ 'projects.editor.closeSidebar' | translate }}">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
+                <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div *ngIf="itemsLoading" class="px-4 py-3 text-sm text-slate-600">
@@ -31,54 +52,50 @@
           {{ 'projects.items.none' | translate }}
         </div>
 
-        <div *ngIf="!itemsLoading && items.length > 0" class="divide-y divide-slate-200">
-          <div
-            *ngFor="let item of items"
-            class="px-3 py-2 flex items-center gap-2 cursor-pointer"
-            [class.bg-slate-50]="selectedItemId === item.id"
-            (click)="selectItem(item.id)">
+        <div class="flex-1 overflow-auto">
+          <div *ngIf="!itemsLoading && items.length > 0" class="divide-y divide-slate-200">
+            <div
+              *ngFor="let item of items"
+              class="px-3 py-2 flex items-center gap-2 cursor-pointer hover:bg-slate-50"
+              [class.bg-slate-50]="selectedItemId === item.id"
+              (click)="selectItem(item.id)">
 
-            <div class="flex-1 min-w-0">
-              <div *ngIf="editingItemId !== item.id; else editItemTpl" class="truncate text-sm text-slate-900">
-                {{ item.name }}
+              <div class="flex-1 min-w-0">
+                <div *ngIf="editingItemId !== item.id; else editItemTpl" class="truncate text-sm text-slate-900">
+                  {{ item.name }}
+                </div>
+
+                <ng-template #editItemTpl>
+                  <div class="flex items-center gap-2">
+                    <input
+                      class="input text-sm"
+                      type="text"
+                      [(ngModel)]="editingItemName"
+                      [disabled]="savingItem"
+                      (keydown.enter)="saveItemName(item)"
+                      (keydown.escape)="cancelItemEdit()" />
+
+                    <button
+                      class="btn-primary text-sm px-3 py-1"
+                      (click)="saveItemName(item)"
+                      [disabled]="savingItem || !editingItemName.trim()">
+                      {{ 'common.save' | translate }}
+                    </button>
+                  </div>
+                </ng-template>
               </div>
 
-              <ng-template #editItemTpl>
-                <div class="flex items-center gap-2">
-                  <input
-                    class="input"
-                    type="text"
-                    [(ngModel)]="editingItemName"
-                    [disabled]="savingItem"
-                    (keydown.enter)="saveItemName(item)"
-                    (keydown.escape)="cancelItemEdit()" />
-
-                  <button
-                    class="btn-primary text-sm px-3 py-1"
-                    (click)="saveItemName(item)"
-                    [disabled]="savingItem || !editingItemName.trim()">
-                    {{ 'common.save' | translate }}
-                  </button>
-                </div>
-              </ng-template>
+              <button
+                class="btn-secondary text-sm px-2 py-1"
+                (click)="startItemEdit(item); $event.stopPropagation()"
+                [disabled]="savingItem"
+                title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
+                  <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
+                </svg>
+              </button>
             </div>
-
-            <button
-              class="btn-secondary text-sm px-2 py-1"
-              (click)="startItemEdit(item); $event.stopPropagation()"
-              [disabled]="savingItem"
-              title="Edit">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
-                <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
-              </svg>
-            </button>
           </div>
-        </div>
-
-        <div *ngIf="editingItemId !== null" class="border-t border-slate-300 px-4 py-3 flex gap-2">
-          <button class="btn-secondary text-sm px-3 py-1" (click)="cancelItemEdit()" [disabled]="savingItem">
-            {{ 'common.cancel' | translate }}
-          </button>
         </div>
       </aside>
 

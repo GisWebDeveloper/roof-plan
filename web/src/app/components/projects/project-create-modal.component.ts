@@ -1,7 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { HttpClient } from '@angular/common/http';
+import { TemplateConfig, TemplateSide } from './project-templates/template-config.interface';
 
 export type ProjectCreateType = 'template' | 'side';
 
@@ -28,6 +30,13 @@ export type ProjectCreateType = 'template' | 'side';
             <div class="flex items-center" *ngIf="projectType === 'template'">
               <div class="w-8 h-8 flex items-center justify-center border-2 border-slate-400 bg-white text-sm font-semibold" [class.bg-slate-900]="currentStep >= 2" [class.text-white]="currentStep >= 2" [class.border-slate-900]="currentStep >= 2">2</div>
               <div class="text-sm text-slate-600 ml-2">{{ 'projects.createModal.step2' | translate }}</div>
+            </div>
+            <div class="flex items-center" *ngIf="projectType === 'template'">
+              <div class="flex-1 h-px bg-slate-300"></div>
+              <div class="flex items-center">
+                <div class="w-8 h-8 flex items-center justify-center border-2 border-slate-400 bg-white text-sm font-semibold" [class.bg-slate-900]="currentStep >= 3" [class.text-white]="currentStep >= 3" [class.border-slate-900]="currentStep >= 3">3</div>
+                <div class="text-sm text-slate-600 ml-2">{{ 'projects.createModal.step3' | translate }}</div>
+              </div>
             </div>
           </div>
 
@@ -97,18 +106,128 @@ export type ProjectCreateType = 'template' | 'side';
           <div *ngIf="currentStep === 2 && projectType === 'template'" class="space-y-5">
             <div>
               <label class="label">{{ 'projects.createModal.selectTemplate' | translate }}</label>
-              <div class="grid grid-cols-2 gap-3 mt-2">
+              <div class="grid grid-cols-4 gap-3 mt-2">
                 <button
                   *ngFor="let template of templates"
                   type="button"
                   (click)="selectTemplate(template)"
-                  class="p-4 border border-slate-300 hover:bg-slate-50 hover:border-slate-900 text-left"
+                  class="p-3 border-2 border-slate-300 hover:bg-slate-50 hover:border-slate-900 bg-white transition-colors aspect-square flex items-center justify-center"
                   [class.bg-slate-50]="selectedTemplate === template"
-                  [class.border-slate-900]="selectedTemplate === template">
-                  <div class="font-medium text-slate-900">{{ template }}</div>
+                  [class.border-slate-900]="selectedTemplate === template"
+                  [class.border-dashed]="selectedTemplate === template">
+                  <img 
+                    [src]="getTemplateImagePath(template)" 
+                    [alt]="template"
+                    class="w-full h-full object-contain"
+                    loading="lazy" />
                 </button>
-                <div *ngIf="templates.length === 0" class="col-span-2 text-center py-8 text-slate-500 text-sm">
+                <div *ngIf="templates.length === 0" class="col-span-4 text-center py-8 text-slate-500 text-sm">
                   {{ 'projects.createModal.noTemplates' | translate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button
+                type="button"
+                (click)="prevStep()"
+                class="btn-secondary">
+                {{ 'common.prev' | translate }}
+              </button>
+              <button
+                type="button"
+                (click)="nextStep()"
+                [disabled]="!selectedTemplate"
+                class="btn-primary flex-1"
+                [class.opacity-50]="!selectedTemplate"
+                [class.cursor-not-allowed]="!selectedTemplate">
+                {{ 'common.next' | translate }}
+              </button>
+              <button
+                type="button"
+                (click)="close()"
+                class="btn-secondary px-6">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: Configure Side Lengths (only if type is 'template') -->
+          <div *ngIf="currentStep === 3 && projectType === 'template' && selectedTemplate" class="space-y-5">
+            <div class="flex gap-6 items-start">
+              <!-- Template SVG on the left -->
+              <div class="flex-1 flex items-center justify-start py-4">
+                <div class="w-full max-w-sm">
+                  <img 
+                    [src]="getTemplateDetailedImagePath(selectedTemplate)" 
+                    [alt]="selectedTemplate"
+                    class="w-full h-auto"
+                    loading="lazy" />
+                </div>
+              </div>
+
+              <!-- Form on the right -->
+              <div class="w-64 bg-white border-2 border-slate-300 p-3 flex-shrink-0">
+                <h3 class="text-base font-semibold mb-3 text-slate-900">{{ 'projects.createModal.configureSides' | translate }}</h3>
+                
+                <div *ngIf="templateConfigLoading" class="text-center py-4 text-slate-600">
+                  {{ 'common.loading' | translate }}
+                </div>
+
+                <div *ngIf="!templateConfigLoading && templateConfig" class="space-y-4">
+                  <!-- New structure: sides directly in config -->
+                  <div *ngIf="templateConfig.sides && templateConfig.sides.length > 0" class="space-y-2.5">
+                    <div *ngFor="let side of templateConfig.sides" class="flex items-center gap-2">
+                      <label 
+                        class="text-sm flex-1 min-w-0"
+                        [style.color]="side.color || '#1e293b'">
+                        <span class="block truncate font-medium">{{ side.name }}</span>
+                      </label>
+                      <input
+                        type="number"
+                        [value]="getSideLength(side.id)"
+                        (input)="updateSideLength(side.id, $event)"
+                        min="0.1"
+                        step="0.1"
+                        class="w-20 px-2 py-1 border-2 text-sm focus:outline-none transition-colors"
+                        [style.borderColor]="side.color || '#cbd5e1'"
+                        [style.color]="side.color || '#1e293b'"
+                        [style.boxShadow]="'0 0 0 2px ' + (side.color ? side.color + '40' : '#3b82f640')"
+                        [attr.data-color]="side.color"
+                        placeholder="0.0"
+                        (focus)="onInputFocus($event, side.color)"
+                        (blur)="onInputBlur($event, side.color)" />
+                      <span class="text-xs text-slate-500">m</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Old structure: sections with sides (backward compatibility) -->
+                  <div *ngIf="templateConfig.sections && templateConfig.sections.length > 0">
+                    <div *ngFor="let section of templateConfig.sections" class="border-b border-slate-200 pb-4 mb-4 last:border-b-0 last:pb-0 last:mb-0">
+                      <h4 class="font-medium text-slate-900 mb-2">{{ section.name }}</h4>
+                      <div class="space-y-2">
+                        <div *ngFor="let side of getUniqueSides(section.sides)" class="flex items-center gap-2">
+                          <label class="text-sm text-slate-700 flex-1 min-w-0">
+                            <span class="block truncate">{{ side.name }}</span>
+                            <span *ngIf="side.sharedWith" class="text-xs text-slate-500">({{ 'projects.createModal.shared' | translate }})</span>
+                          </label>
+                          <input
+                            type="number"
+                            [value]="getSideLength(side.id)"
+                            (input)="updateSideLength(side.id, $event)"
+                            min="0.1"
+                            step="0.1"
+                            class="w-24 px-2 py-1 border border-slate-300 text-sm"
+                            [disabled]="isSideDisabled(side)" />
+                          <span class="text-xs text-slate-500">m</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div *ngIf="!templateConfigLoading && !templateConfig" class="text-center py-4 text-slate-500 text-sm">
+                  {{ 'projects.createModal.configNotFound' | translate }}
                 </div>
               </div>
             </div>
@@ -174,10 +293,10 @@ export type ProjectCreateType = 'template' | 'side';
   `,
   styles: [``]
 })
-export class ProjectCreateModalComponent {
+export class ProjectCreateModalComponent implements OnInit {
   @Input() isOpen = false;
   @Output() isOpenChange = new EventEmitter<boolean>();
-  @Output() createProject = new EventEmitter<{ name: string; type: ProjectCreateType; template?: string }>();
+  @Output() createProject = new EventEmitter<{ name: string; type: ProjectCreateType; template?: string; sideLengths?: Record<string, number>; items?: any[] }>();
 
   currentStep = 1;
   projectName = '';
@@ -185,10 +304,20 @@ export class ProjectCreateModalComponent {
   selectedTemplate: string | null = null;
   submitted = false;
 
-  // TODO: This will be populated later when templates are implemented
-  templates: string[] = [];
+  templates: string[] = ['template-1', 'template-2', 'template-3', 'template-4', 'template-5', 'template-6', 'template-7', 'template-8', 'template-9', 'template-10', 'template-11', 'template-12'];
 
-  constructor(private translate: TranslateService) {}
+  templateConfig: TemplateConfig | null = null;
+  templateConfigLoading = false;
+  sideLengths: Record<string, number> = {};
+
+  constructor(
+    private translate: TranslateService,
+    private http: HttpClient
+  ) {}
+
+  ngOnInit(): void {
+    // Watch for template selection changes
+  }
 
   close(): void {
     this.isOpen = false;
@@ -202,6 +331,9 @@ export class ProjectCreateModalComponent {
     this.projectType = '';
     this.selectedTemplate = null;
     this.submitted = false;
+    this.templateConfig = null;
+    this.sideLengths = {};
+    this.templateConfigLoading = false;
   }
 
   canProceedStep1(): boolean {
@@ -210,23 +342,171 @@ export class ProjectCreateModalComponent {
 
   nextStep(): void {
     this.submitted = true;
-    if (!this.canProceedStep1()) {
-      return;
+    if (this.currentStep === 1) {
+      if (!this.canProceedStep1()) {
+        return;
+      }
+      this.currentStep = 2;
+    } else if (this.currentStep === 2 && this.projectType === 'template') {
+      if (!this.selectedTemplate) {
+        return;
+      }
+      this.loadTemplateConfig();
+      this.currentStep = 3;
     }
-    this.currentStep = 2;
   }
 
   prevStep(): void {
-    this.currentStep = 1;
+    if (this.currentStep === 3) {
+      this.currentStep = 2;
+    } else if (this.currentStep === 2) {
+      this.currentStep = 1;
+    }
   }
 
   selectTemplate(template: string): void {
     this.selectedTemplate = template;
   }
 
+  loadTemplateConfig(): void {
+    if (!this.selectedTemplate) return;
+
+    this.templateConfigLoading = true;
+    const configPath = `assets/templates/${this.selectedTemplate}/config.json`;
+    
+    this.http.get<TemplateConfig>(configPath).subscribe({
+      next: (config) => {
+        this.templateConfig = config;
+        this.initializeSideLengths();
+        this.templateConfigLoading = false;
+      },
+      error: (error) => {
+        console.error('Error loading template config:', error);
+        this.templateConfig = null;
+        this.templateConfigLoading = false;
+      }
+    });
+  }
+
+  initializeSideLengths(): void {
+    if (!this.templateConfig) return;
+
+    this.sideLengths = {};
+    
+    // New structure: sides directly in config
+    if (this.templateConfig.sides && this.templateConfig.sides.length > 0) {
+      this.templateConfig.sides.forEach(side => {
+        this.sideLengths[side.id] = side.length;
+      });
+    }
+    
+    // Old structure: sections with sides (backward compatibility)
+    if (this.templateConfig.sections && this.templateConfig.sections.length > 0) {
+      this.templateConfig.sections.forEach(section => {
+        section.sides.forEach(side => {
+          this.sideLengths[side.id] = side.length;
+        });
+      });
+    }
+  }
+
+  getUniqueSides(sides: TemplateSide[]): TemplateSide[] {
+    if (!this.templateConfig) return sides;
+
+    // Filter to show only editable sides (not duplicates from shared/equal groups)
+    const editableSides: TemplateSide[] = [];
+    const processedIds = new Set<string>();
+
+    sides.forEach(side => {
+      // Skip if this side is a duplicate (has sharedSideId pointing to another side)
+      if (side.sharedSideId && side.id !== side.sharedSideId) {
+        return;
+      }
+
+      // Check if this side is part of an equalSides group
+      let isInEqualGroup = false;
+      let equalGroupFirstId: string | null = null;
+
+      const config = this.templateConfig;
+      if (config && config.equalSides) {
+        for (const equalGroup of config.equalSides) {
+          if (equalGroup.sideIds.includes(side.id)) {
+            isInEqualGroup = true;
+            equalGroupFirstId = equalGroup.sideIds[0];
+            break;
+          }
+        }
+      }
+
+      // If in equal group, only show the first side
+      if (isInEqualGroup && equalGroupFirstId) {
+        if (side.id === equalGroupFirstId && !processedIds.has(side.id)) {
+          editableSides.push(side);
+          processedIds.add(side.id);
+        }
+      } else if (!processedIds.has(side.id)) {
+        editableSides.push(side);
+        processedIds.add(side.id);
+      }
+    });
+
+    return editableSides;
+  }
+
+  getSideLength(sideId: string): number {
+    return this.sideLengths[sideId] ?? 0;
+  }
+
+  updateSideLength(sideId: string, event: Event): void {
+    if (!this.templateConfig) return;
+
+    const input = event.target as HTMLInputElement;
+    const newLength = parseFloat(input.value) || 0;
+
+    if (newLength <= 0) return;
+
+    // Update this side
+    this.sideLengths[sideId] = newLength;
+
+    // For new structure (sides directly in config), no automatic updates needed
+    // For old structure (sections), update shared and equal sides
+    if (this.templateConfig.sections && this.templateConfig.sections.length > 0) {
+      // Update shared sides
+      this.templateConfig.sections.forEach(section => {
+        section.sides.forEach(side => {
+          if (side.sharedSideId === sideId || (side.id === sideId && side.sharedSideId)) {
+            this.sideLengths[side.sharedSideId || side.id] = newLength;
+          }
+        });
+      });
+
+      // Update equal sides
+      if (this.templateConfig.equalSides) {
+        this.templateConfig.equalSides.forEach(equalGroup => {
+          if (equalGroup.sideIds.includes(sideId)) {
+            equalGroup.sideIds.forEach(id => {
+              this.sideLengths[id] = newLength;
+            });
+          }
+        });
+      }
+    }
+  }
+
+  isSideDisabled(side: TemplateSide): boolean {
+    if (!this.templateConfig) return false;
+
+    // Disable if this is a shared side that's not the primary one
+    if (side.sharedSideId && side.id !== side.sharedSideId) {
+      return true;
+    }
+
+    return false;
+  }
+
   canCreate(): boolean {
     if (this.projectType === 'template') {
-      return !!this.selectedTemplate;
+      return !!this.selectedTemplate && Object.keys(this.sideLengths).length > 0;
     }
     return true; // For 'side' type, no template selection needed
   }
@@ -236,16 +516,102 @@ export class ProjectCreateModalComponent {
       return;
     }
 
-    const data: { name: string; type: ProjectCreateType; template?: string } = {
+    const data: { name: string; type: ProjectCreateType; template?: string; sideLengths?: Record<string, number>; items?: any[] } = {
       name: this.projectName.trim(),
       type: this.projectType as ProjectCreateType
     };
 
-    if (this.projectType === 'template' && this.selectedTemplate) {
+    if (this.projectType === 'template' && this.selectedTemplate && this.templateConfig) {
       data.template = this.selectedTemplate;
+      data.sideLengths = { ...this.sideLengths };
+      
+      // Calculate coordinates and create items from template config
+      if (this.templateConfig.items && this.templateConfig.items.length > 0) {
+        data.items = this.calculateItemsWithCoordinates(this.templateConfig.items, this.sideLengths);
+      }
     }
 
     this.createProject.emit(data);
     this.close();
+  }
+
+  calculateItemsWithCoordinates(items: any[], sideLengths: Record<string, number>): any[] {
+    return items.map(item => {
+      const calculatedGeom = this.scaleGeometry(item.geom, sideLengths);
+      return {
+        name: item.name,
+        data: JSON.stringify(calculatedGeom)
+      };
+    });
+  }
+
+  scaleGeometry(geom: any, sideLengths: Record<string, number>): any {
+    if (!geom || !geom.geometries) return geom;
+
+    // Get default lengths from config to calculate scale factors
+    const defaultLengths: Record<string, number> = {};
+    if (this.templateConfig?.sides) {
+      this.templateConfig.sides.forEach(side => {
+        defaultLengths[side.id] = side.length;
+      });
+    }
+
+    // Calculate scale factors for each side
+    const scaleFactors: Record<string, number> = {};
+    Object.keys(sideLengths).forEach(sideId => {
+      const defaultLength = defaultLengths[sideId] || 1;
+      scaleFactors[sideId] = sideLengths[sideId] / defaultLength;
+    });
+
+    // Scale coordinates based on side lengths
+    const scaledGeometries = geom.geometries.map((geo: any) => {
+      if (geo.type === 'LineString' && geo.coordinates) {
+        const scaledCoords = geo.coordinates.map((coord: number[]) => {
+          // Determine which scale factor to use based on the line's properties
+          const sideId = geo.properties?.name?.toLowerCase() || geo.properties?.group?.toLowerCase();
+          const scaleX = scaleFactors['l'] || scaleFactors[sideId] || 1;
+          const scaleY = scaleFactors['a'] || scaleFactors['b'] || scaleFactors[sideId] || 1;
+          
+          return [coord[0] * scaleX, coord[1] * scaleY];
+        });
+        
+        return {
+          ...geo,
+          coordinates: scaledCoords,
+          properties: {
+            ...geo.properties,
+            length: geo.properties?.length ? geo.properties.length * (scaleFactors[geo.properties.name?.toLowerCase()] || 1) : undefined
+          }
+        };
+      }
+      return geo;
+    });
+
+    return {
+      ...geom,
+      geometries: scaledGeometries
+    };
+  }
+
+  getTemplateImagePath(template: string): string {
+    return `assets/templates/${template}/template.svg`;
+  }
+
+  getTemplateDetailedImagePath(template: string): string {
+    return `assets/templates/${template}/template-detailed.svg`;
+  }
+
+  onInputFocus(event: Event, color?: string): void {
+    const target = event.target as HTMLInputElement;
+    if (target) {
+      target.style.boxShadow = '0 0 0 2px ' + (color ? color + '60' : '#3b82f660');
+    }
+  }
+
+  onInputBlur(event: Event, color?: string): void {
+    const target = event.target as HTMLInputElement;
+    if (target) {
+      target.style.boxShadow = '0 0 0 2px ' + (color ? color + '40' : '#3b82f640');
+    }
   }
 }
