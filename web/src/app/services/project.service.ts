@@ -1,9 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PageResponse } from './user.service';
-import { AuthService } from './auth.service';
 
 export interface Project {
   id: number;
@@ -49,16 +48,8 @@ export class ProjectService {
   private apiUrl = `${environment.apiUrl}/api/projects`;
 
   constructor(
-    private http: HttpClient,
-    private authService: AuthService
+    private http: HttpClient
   ) {}
-
-  private getHeaders(): HttpHeaders {
-    const token = this.authService.getToken();
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-    });
-  }
 
   getProjectsPage(page: number = 0, size: number = 10, companyId?: number, userId?: number): Observable<PageResponse<Project>> {
     let params = new HttpParams()
@@ -74,33 +65,24 @@ export class ProjectService {
     }
 
     return this.http.get<PageResponse<Project>>(this.apiUrl, { 
-      headers: this.getHeaders(),
       params 
     });
   }
 
   getProject(id: number): Observable<Project> {
-    return this.http.get<Project>(`${this.apiUrl}/${id}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.get<Project>(`${this.apiUrl}/${id}`);
   }
 
   createProject(request: CreateProjectRequest): Observable<Project> {
-    return this.http.post<Project>(this.apiUrl, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.post<Project>(this.apiUrl, request);
   }
 
   updateProject(id: number, request: UpdateProjectRequest): Observable<Project> {
-    return this.http.put<Project>(`${this.apiUrl}/${id}`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<Project>(`${this.apiUrl}/${id}`, request);
   }
 
   deleteProject(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
   getProjectItemsPage(projectId: number, page: number = 0, size: number = 10): Observable<PageResponse<ProjectItem>> {
@@ -109,32 +91,23 @@ export class ProjectService {
       .set('size', size.toString());
 
     return this.http.get<PageResponse<ProjectItem>>(`${this.apiUrl}/${projectId}/items`, { 
-      headers: this.getHeaders(),
       params 
     });
   }
 
   getProjectItem(projectId: number, itemId: number): Observable<ProjectItem> {
-    return this.http.get<ProjectItem>(`${this.apiUrl}/${projectId}/items/${itemId}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.get<ProjectItem>(`${this.apiUrl}/${projectId}/items/${itemId}`);
   }
 
   createProjectItem(projectId: number, request: CreateProjectItemRequest): Observable<ProjectItem> {
-    return this.http.post<ProjectItem>(`${this.apiUrl}/${projectId}/items`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.post<ProjectItem>(`${this.apiUrl}/${projectId}/items`, request);
   }
 
   updateProjectItem(projectId: number, itemId: number, request: UpdateProjectItemRequest): Observable<ProjectItem> {
-    return this.http.put<ProjectItem>(`${this.apiUrl}/${projectId}/items/${itemId}`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<ProjectItem>(`${this.apiUrl}/${projectId}/items/${itemId}`, request);
   }
 
   deleteProjectItem(projectId: number, itemId: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${projectId}/items/${itemId}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.delete<void>(`${this.apiUrl}/${projectId}/items/${itemId}`);
   }
 }

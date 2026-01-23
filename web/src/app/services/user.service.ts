@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AuthService } from './auth.service';
 
 export interface User {
   id: number;
@@ -55,27 +54,15 @@ export class UserService {
   private apiUrl = environment.apiUrl;
 
   constructor(
-    private http: HttpClient,
-    private authService: AuthService
+    private http: HttpClient
   ) {}
 
-  private getHeaders(): HttpHeaders {
-    const token = this.authService.getToken();
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-    });
-  }
-
   getCurrentUser(): Observable<User> {
-    return this.http.get<User>(`${this.apiUrl}/api/users/me`, {
-      headers: this.getHeaders()
-    });
+    return this.http.get<User>(`${this.apiUrl}/api/users/me`);
   }
 
   updateOwnProfile(request: UpdateUserRequest): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/api/users/me`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<User>(`${this.apiUrl}/api/users/me`, request);
   }
 
   getAllUsers(): Observable<User[]> {
@@ -90,7 +77,6 @@ export class UserService {
       .set('sort', sort);
 
     return this.http.get<PageResponse<User>>(`${this.apiUrl}/api/users`, {
-      headers: this.getHeaders(),
       params
     });
   }
@@ -116,44 +102,31 @@ export class UserService {
     if (options.mode) params = params.set('mode', options.mode);
 
     return this.http.get<PageResponse<User>>(`${this.apiUrl}/api/users`, {
-      headers: this.getHeaders(),
       params
     });
   }
 
   getUserById(id: number): Observable<User> {
-    return this.http.get<User>(`${this.apiUrl}/api/users/${id}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.get<User>(`${this.apiUrl}/api/users/${id}`);
   }
 
   updateUser(id: number, request: UpdateUserByAdminRequest): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/api/users/${id}`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<User>(`${this.apiUrl}/api/users/${id}`, request);
   }
 
   blockUser(id: number): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/api/users/${id}/block`, {}, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<User>(`${this.apiUrl}/api/users/${id}/block`, {});
   }
 
   unblockUser(id: number): Observable<User> {
-    return this.http.put<User>(`${this.apiUrl}/api/users/${id}/unblock`, {}, {
-      headers: this.getHeaders()
-    });
+    return this.http.put<User>(`${this.apiUrl}/api/users/${id}/unblock`, {});
   }
 
   deleteUser(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/api/users/${id}`, {
-      headers: this.getHeaders()
-    });
+    return this.http.delete<void>(`${this.apiUrl}/api/users/${id}`);
   }
 
   createUserAsAdmin(request: CreateUserAdminRequest): Observable<User> {
-    return this.http.post<User>(`${this.apiUrl}/api/admin/users`, request, {
-      headers: this.getHeaders()
-    });
+    return this.http.post<User>(`${this.apiUrl}/api/admin/users`, request);
   }
 }
