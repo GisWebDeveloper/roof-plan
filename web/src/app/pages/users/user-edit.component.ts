@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UserService, User, UpdateUserByAdminRequest } from '../../services/user.service';
-import { AuthService } from '../../services/auth.service';
 import { UserStore } from '../../services/user.store';
 import { Role, RoleService } from '../../services/role.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -198,7 +197,6 @@ export class UserEditComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly userService = inject(UserService);
   readonly userStore = inject(UserStore);
-  private readonly authService = inject(AuthService);
   private readonly roleService = inject(RoleService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -242,13 +240,9 @@ export class UserEditComponent implements OnInit {
         this.initForm();
         this.loading = false;
       },
-      error: (error) => {
+      error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadUser');
         this.loading = false;
-        if (error.status === 401) {
-          this.authService.logout();
-          this.router.navigate(['/login']);
-        }
       }
     });
   }

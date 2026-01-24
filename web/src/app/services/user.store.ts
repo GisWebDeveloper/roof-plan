@@ -11,10 +11,8 @@ export class UserStore {
 
   readonly currentUser = this.user.asReadonly();
 
-  readonly isAuthenticated = computed(() => {
-    // Check both user signal and token signal for reactive updates
-    return this.hasToken() && !!this.user();
-  });
+  /** Authenticated = has valid token. User may be loaded lazily by auth guard. */
+  readonly isAuthenticated = computed(() => this.hasToken());
 
   setUser(user: User | null): void {
     this.user.set(user);

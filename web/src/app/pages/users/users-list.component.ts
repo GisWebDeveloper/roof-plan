@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
-import { AuthService } from '../../services/auth.service';
 import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService, Company } from '../../services/company.service';
@@ -470,7 +469,6 @@ export class UsersListComponent implements OnInit {
 
   private readonly userService = inject(UserService);
   readonly userStore = inject(UserStore);
-  private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly companyService = inject(CompanyService);
@@ -586,13 +584,9 @@ export class UsersListComponent implements OnInit {
         this.pageSize = res.size;
         this.loading = false;
       },
-      error: (error) => {
+      error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadUsers');
         this.loading = false;
-        if (error.status === 401) {
-          this.authService.logout();
-          this.router.navigate(['/login']);
-        }
       }
     });
   }

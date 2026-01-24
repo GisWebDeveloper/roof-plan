@@ -2,7 +2,6 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
-import { AuthService } from '../../services/auth.service';
 import { UserStore } from '../../services/user.store';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
@@ -131,7 +130,6 @@ export class CompanyViewComponent implements OnInit {
 
   private readonly companyService = inject(CompanyService);
   private readonly userStore = inject(UserStore);
-  private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
@@ -155,13 +153,9 @@ export class CompanyViewComponent implements OnInit {
         this.company = company;
         this.loading = false;
       },
-      error: (error) => {
+      error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadCompany');
         this.loading = false;
-        if (error.status === 401) {
-          this.authService.logout();
-          this.router.navigate(['/login']);
-        }
       }
     });
   }
