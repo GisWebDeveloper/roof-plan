@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
-import { ProjectItem, ProjectService } from '../../services/project.service';
+import { ProjectItem, ProjectService } from '../../../services/project.service';
 
 import Map from 'ol/Map';
 import View from 'ol/View';
@@ -323,4 +323,3 @@ export class ProjectEditorComponent implements AfterViewInit, OnDestroy {
     });
   }
 }
-

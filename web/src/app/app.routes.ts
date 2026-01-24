@@ -72,11 +72,11 @@ export const routes: Routes = [
       },
       { 
         path: 'projects', 
-        loadComponent: () => import('./pages/projects/projects-list.component').then(m => m.ProjectsListComponent)
+        loadComponent: () => import('./pages/projects/projects-list/projects-list.component').then(m => m.ProjectsListComponent)
       },
       {
         path: 'projects/:id/editor',
-        loadComponent: () => import('./pages/projects/project-editor.component').then(m => m.ProjectEditorComponent),
+        loadComponent: () => import('./pages/projects/project-editor/project-editor.component').then(m => m.ProjectEditorComponent),
         data: { fullBleed: true }
       }
     ]

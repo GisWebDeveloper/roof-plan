@@ -1,0 +1,84 @@
+.company-dropdown,
+.user-dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dropdown-trigger input {
+  padding-right: 2rem;
+}
+
+.dropdown-arrow {
+  position: absolute;
+  right: 0.75rem;
+  pointer-events: none;
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #94a3b8;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 0.25rem;
+}
+
+.dropdown-search {
+  padding: 0.5rem;
+  border-bottom: 1px solid #cbd5e1;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #94a3b8;
+  font-size: 0.875rem;
+}
+
+.dropdown-options {
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.dropdown-option {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.875rem;
+  transition: background-color 0.2s;
+}
+
+.dropdown-option:hover {
+  background-color: #f5f5f5;
+}
+
+.dropdown-option.selected {
+  background-color: #e3f2fd;
+  font-weight: 500;
+}
+
+.dropdown-option.no-results {
+  color: #999;
+  cursor: default;
+  font-style: italic;
+}
+
+.dropdown-option:last-child {
+  border-bottom: none;
+}

@@ -1,0 +1,342 @@
+import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { HttpClient } from '@angular/common/http';
+import { TemplateConfig, TemplateSide } from '../project-templates/template-config.interface';
+import { CreateProjectPayload, CreateProjectItemRequest } from '../../../services/project.service';
+
+export type ProjectCreateType = 'template' | 'side';
+
+@Component({
+  selector: 'app-project-create-modal',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule],
+  templateUrl: './project-create-modal.component.html',
+  styleUrls: ['./project-create-modal.component.css']
+})
+export class ProjectCreateModalComponent implements OnInit {
+  @Input() isOpen = false;
+  @Output() isOpenChange = new EventEmitter<boolean>();
+  @Output() createProject = new EventEmitter<CreateProjectPayload>();
+
+  currentStep = 1;
+  projectName = '';
+  projectType: ProjectCreateType | '' = '';
+  selectedTemplate: string | null = null;
+  submitted = false;
+
+  templates: string[] = ['template-1', 'template-2', 'template-3', 'template-4', 'template-5', 'template-6', 'template-7', 'template-8', 'template-9', 'template-10', 'template-11', 'template-12'];
+
+  templateConfig: TemplateConfig | null = null;
+  templateConfigLoading = false;
+  sideLengths: Record<string, number> = {};
+
+  constructor(
+    private translate: TranslateService,
+    private http: HttpClient
+  ) {}
+
+  ngOnInit(): void {
+    // Watch for template selection changes
+  }
+
+  close(): void {
+    this.isOpen = false;
+    this.isOpenChange.emit(false);
+    this.reset();
+  }
+
+  reset(): void {
+    this.currentStep = 1;
+    this.projectName = '';
+    this.projectType = '';
+    this.selectedTemplate = null;
+    this.submitted = false;
+    this.templateConfig = null;
+    this.sideLengths = {};
+    this.templateConfigLoading = false;
+  }
+
+  canProceedStep1(): boolean {
+    return !!this.projectName.trim() && !!this.projectType;
+  }
+
+  nextStep(): void {
+    this.submitted = true;
+    if (this.currentStep === 1) {
+      if (!this.canProceedStep1()) {
+        return;
+      }
+      this.currentStep = 2;
+    } else if (this.currentStep === 2 && this.projectType === 'template') {
+      if (!this.selectedTemplate) {
+        return;
+      }
+      this.loadTemplateConfig();
+      this.currentStep = 3;
+    }
+  }
+
+  prevStep(): void {
+    if (this.currentStep === 3) {
+      this.currentStep = 2;
+    } else if (this.currentStep === 2) {
+      this.currentStep = 1;
+    }
+  }
+
+  selectTemplate(template: string): void {
+    this.selectedTemplate = template;
+  }
+
+  loadTemplateConfig(): void {
+    if (!this.selectedTemplate) return;
+
+    this.templateConfigLoading = true;
+    const configPath = `assets/templates/${this.selectedTemplate}/config.json`;
+    
+    this.http.get<TemplateConfig>(configPath).subscribe({
+      next: (config) => {
+        this.templateConfig = config;
+        this.initializeSideLengths();
+        this.templateConfigLoading = false;
+      },
+      error: (error) => {
+        console.error('Error loading template config:', error);
+        this.templateConfig = null;
+        this.templateConfigLoading = false;
+      }
+    });
+  }
+
+  initializeSideLengths(): void {
+    if (!this.templateConfig) return;
+
+    this.sideLengths = {};
+    
+    // New structure: sides directly in config
+    if (this.templateConfig.sides && this.templateConfig.sides.length > 0) {
+      this.templateConfig.sides.forEach(side => {
+        this.sideLengths[side.id] = side.length;
+      });
+    }
+    
+    // Old structure: sections with sides (backward compatibility)
+    if (this.templateConfig.sections && this.templateConfig.sections.length > 0) {
+      this.templateConfig.sections.forEach(section => {
+        section.sides.forEach(side => {
+          this.sideLengths[side.id] = side.length;
+        });
+      });
+    }
+  }
+
+  getUniqueSides(sides: TemplateSide[]): TemplateSide[] {
+    if (!this.templateConfig) return sides;
+
+    // Filter to show only editable sides (not duplicates from shared/equal groups)
+    const editableSides: TemplateSide[] = [];
+    const processedIds = new Set<string>();
+
+    sides.forEach(side => {
+      // Skip if this side is a duplicate (has sharedSideId pointing to another side)
+      if (side.sharedSideId && side.id !== side.sharedSideId) {
+        return;
+      }
+
+      // Check if this side is part of an equalSides group
+      let isInEqualGroup = false;
+      let equalGroupFirstId: string | null = null;
+
+      const config = this.templateConfig;
+      if (config && config.equalSides) {
+        for (const equalGroup of config.equalSides) {
+          if (equalGroup.sideIds.includes(side.id)) {
+            isInEqualGroup = true;
+            equalGroupFirstId = equalGroup.sideIds[0];
+            break;
+          }
+        }
+      }
+
+      // If in equal group, only show the first side
+      if (isInEqualGroup && equalGroupFirstId) {
+        if (side.id === equalGroupFirstId && !processedIds.has(side.id)) {
+          editableSides.push(side);
+          processedIds.add(side.id);
+        }
+      } else if (!processedIds.has(side.id)) {
+        editableSides.push(side);
+        processedIds.add(side.id);
+      }
+    });
+
+    return editableSides;
+  }
+
+  getSideLength(sideId: string): number {
+    return this.sideLengths[sideId] ?? 0;
+  }
+
+  /** Updates side length from form (ngModelChange). Always persists value, including 0. */
+  public onSideLengthChange(sideId: string, value: number | string | null | undefined): void {
+    if (!this.templateConfig) return;
+
+    const parsed = typeof value === 'number' && !Number.isNaN(value)
+      ? value
+      : (typeof value === 'string' ? parseFloat(value) : NaN);
+    const newLength = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+
+    this.sideLengths[sideId] = newLength;
+
+    if (this.templateConfig.sections && this.templateConfig.sections.length > 0) {
+      this.templateConfig.sections.forEach(section => {
+        section.sides.forEach(side => {
+          if (side.sharedSideId === sideId || (side.id === sideId && side.sharedSideId)) {
+            this.sideLengths[side.sharedSideId || side.id] = newLength;
+          }
+        });
+      });
+      if (this.templateConfig.equalSides) {
+        this.templateConfig.equalSides.forEach(equalGroup => {
+          if (equalGroup.sideIds.includes(sideId)) {
+            equalGroup.sideIds.forEach(id => {
+              this.sideLengths[id] = newLength;
+            });
+          }
+        });
+      }
+    }
+  }
+
+  isSideDisabled(side: TemplateSide): boolean {
+    if (!this.templateConfig) return false;
+
+    // Disable if this is a shared side that's not the primary one
+    if (side.sharedSideId && side.id !== side.sharedSideId) {
+      return true;
+    }
+
+    return false;
+  }
+
+  canCreate(): boolean {
+    if (this.projectType === 'template') {
+      const hasKeys = Object.keys(this.sideLengths).length > 0;
+      const hasPositiveLength = Object.values(this.sideLengths).some(v => (v ?? 0) > 0);
+      return !!this.selectedTemplate && hasKeys && hasPositiveLength;
+    }
+    return true; // For 'side' type, no template selection needed
+  }
+
+  create(): void {
+    if (!this.canCreate()) {
+      return;
+    }
+
+    const data: CreateProjectPayload = {
+      name: this.projectName.trim(),
+      type: this.projectType as ProjectCreateType
+    };
+
+    if (this.projectType === 'template' && this.selectedTemplate && this.templateConfig) {
+      data.template = this.selectedTemplate;
+      data.sideLengths = { ...this.sideLengths };
+
+      const cfg = this.templateConfig;
+      let itemsToUse: { name: string; geom: any }[] | undefined;
+      if (cfg.items && cfg.items.length > 0) {
+        itemsToUse = cfg.items;
+      } else if (cfg.geom) {
+        itemsToUse = [{ name: cfg.name || 'Plan', geom: cfg.geom }];
+      }
+      if (itemsToUse && itemsToUse.length > 0) {
+        data.items = this.calculateItemsWithCoordinates(itemsToUse, this.sideLengths);
+      }
+    }
+
+    this.createProject.emit(data);
+    this.close();
+  }
+
+  calculateItemsWithCoordinates(items: { name: string; geom: any }[], sideLengths: Record<string, number>): CreateProjectItemRequest[] {
+    return items.map(item => {
+      const calculatedGeom = this.scaleGeometry(item.geom, sideLengths);
+      return {
+        name: item.name,
+        data: JSON.stringify(calculatedGeom)
+      };
+    });
+  }
+
+  scaleGeometry(geom: any, sideLengths: Record<string, number>): any {
+    if (!geom || !geom.geometries) return geom;
+
+    // Get default lengths from config to calculate scale factors
+    const defaultLengths: Record<string, number> = {};
+    if (this.templateConfig?.sides) {
+      this.templateConfig.sides.forEach(side => {
+        defaultLengths[side.id] = side.length;
+      });
+    }
+
+    // Calculate scale factors for each side
+    const scaleFactors: Record<string, number> = {};
+    Object.keys(sideLengths).forEach(sideId => {
+      const defaultLength = defaultLengths[sideId] || 1;
+      scaleFactors[sideId] = sideLengths[sideId] / defaultLength;
+    });
+
+    // Scale coordinates based on side lengths
+    const scaledGeometries = geom.geometries.map((geo: any) => {
+      if (geo.type === 'LineString' && geo.coordinates) {
+        const scaledCoords = geo.coordinates.map((coord: number[]) => {
+          // Determine which scale factor to use based on the line's properties
+          const sideId = geo.properties?.name?.toLowerCase() || geo.properties?.group?.toLowerCase();
+          const scaleX = scaleFactors['l'] || scaleFactors[sideId] || 1;
+          const scaleY = scaleFactors['a'] || scaleFactors['b'] || scaleFactors[sideId] || 1;
+          
+          return [coord[0] * scaleX, coord[1] * scaleY];
+        });
+        
+        return {
+          ...geo,
+          coordinates: scaledCoords,
+          properties: {
+            ...geo.properties,
+            length: geo.properties?.length ? geo.properties.length * (scaleFactors[geo.properties.name?.toLowerCase()] || 1) : undefined
+          }
+        };
+      }
+      return geo;
+    });
+
+    return {
+      ...geom,
+      geometries: scaledGeometries
+    };
+  }
+
+  getTemplateImagePath(template: string): string {
+    return `assets/templates/${template}/template.svg`;
+  }
+
+  getTemplateDetailedImagePath(template: string): string {
+    return `assets/templates/${template}/template-detailed.svg`;
+  }
+
+  onInputFocus(event: Event, color?: string): void {
+    const target = event.target as HTMLInputElement;
+    if (target) {
+      target.style.boxShadow = '0 0 0 2px ' + (color ? color + '60' : '#3b82f660');
+    }
+  }
+
+  onInputBlur(event: Event, color?: string): void {
+    const target = event.target as HTMLInputElement;
+    if (target) {
+      target.style.boxShadow = '0 0 0 2px ' + (color ? color + '40' : '#3b82f640');
+    }
+  }
+}
