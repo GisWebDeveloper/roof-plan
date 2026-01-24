@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
 import { UserStore } from '../../services/user.store';
@@ -8,45 +8,51 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-companies-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [RouterModule, TranslateModule],
   template: `
       <div class="companies-container">
         <div class="header-section">
           <h2>{{ 'companies.title' | translate }}</h2>
         </div>
-
-      <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-      <div *ngIf="!loading && !errorMessage" class="companies-table-container">
-        <table class="companies-table">
-          <thead>
-            <tr>
-              <th>{{ 'common.id' | translate }}</th>
-              <th>{{ 'common.name' | translate }}</th>
-              <th>{{ 'common.address' | translate }}</th>
-              <th>{{ 'common.actions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let company of companies">
-              <td>{{ company.id }}</td>
-              <td>{{ company.name }}</td>
-              <td>{{ company.address }}</td>
-              <td class="actions">
-                <button class="btn btn-sm btn-info" (click)="viewCompany(company.id)">{{ 'common.view' | translate }}</button>
-                <button class="btn btn-sm btn-warning" (click)="editCompany(company.id)">{{ 'common.edit' | translate }}</button>
-                <button 
-                  class="btn btn-sm btn-danger"
-                  (click)="deleteCompany(company.id)">
-                  {{ 'common.delete' | translate }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+      
+        @if (!loading && !errorMessage) {
+          <div class="companies-table-container">
+            <table class="companies-table">
+              <thead>
+                <tr>
+                  <th>{{ 'common.id' | translate }}</th>
+                  <th>{{ 'common.name' | translate }}</th>
+                  <th>{{ 'common.address' | translate }}</th>
+                  <th>{{ 'common.actions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (company of companies; track company) {
+                  <tr>
+                    <td>{{ company.id }}</td>
+                    <td>{{ company.name }}</td>
+                    <td>{{ company.address }}</td>
+                    <td class="actions">
+                      <button class="btn btn-sm btn-info" (click)="viewCompany(company.id)">{{ 'common.view' | translate }}</button>
+                      <button class="btn btn-sm btn-warning" (click)="editCompany(company.id)">{{ 'common.edit' | translate }}</button>
+                      <button
+                        class="btn btn-sm btn-danger"
+                        (click)="deleteCompany(company.id)">
+                        {{ 'common.delete' | translate }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </div>
-      </div>
-  `,
+      `,
   styles: [`
     .companies-container {
       padding: 2rem;

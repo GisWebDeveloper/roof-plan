@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
@@ -10,51 +10,57 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-company-edit',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslateModule],
+  imports: [ReactiveFormsModule, RouterModule, TranslateModule],
   template: `
     <div class="edit-container">
       <div class="edit-card">
         <h2>{{ 'companies.editTitle' | translate }}</h2>
-        
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-        <form *ngIf="!loading && editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
-          <div class="form-group">
-            <label for="name">{{ 'common.name' | translate }} *</label>
-            <input 
-              type="text" 
-              id="name" 
-              formControlName="name"
-              class="form-control"
-              [class.error]="editForm.get('name')?.invalid && editForm.get('name')?.touched">
-            <div *ngIf="editForm.get('name')?.invalid && editForm.get('name')?.touched" class="error-message">
-              {{ 'common.name' | translate }} *
+    
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
+        @if (!loading && editForm) {
+          <form [formGroup]="editForm" (ngSubmit)="onSubmit()">
+            <div class="form-group">
+              <label for="name">{{ 'common.name' | translate }} *</label>
+              <input
+                type="text"
+                id="name"
+                formControlName="name"
+                class="form-control"
+                [class.error]="editForm.get('name')?.invalid && editForm.get('name')?.touched">
+              @if (editForm.get('name')?.invalid && editForm.get('name')?.touched) {
+                <div class="error-message">
+                  {{ 'common.name' | translate }} *
+                </div>
+              }
             </div>
-          </div>
-
-          <div class="form-group">
-            <label for="address">{{ 'common.address' | translate }} *</label>
-            <textarea 
-              id="address" 
-              formControlName="address"
-              class="form-control"
-              rows="3"
+            <div class="form-group">
+              <label for="address">{{ 'common.address' | translate }} *</label>
+              <textarea
+                id="address"
+                formControlName="address"
+                class="form-control"
+                rows="3"
               [class.error]="editForm.get('address')?.invalid && editForm.get('address')?.touched"></textarea>
-            <div *ngIf="editForm.get('address')?.invalid && editForm.get('address')?.touched" class="error-message">
-              {{ 'common.address' | translate }} *
+              @if (editForm.get('address')?.invalid && editForm.get('address')?.touched) {
+                <div class="error-message">
+                  {{ 'common.address' | translate }} *
+                </div>
+              }
             </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" [disabled]="editForm.invalid || saving" class="btn btn-primary">
-              {{ saving ? ('profile.changing' | translate) : ('common.save' | translate) }}
-            </button>
-            <button type="button" (click)="cancel()" class="btn btn-secondary">{{ 'common.cancel' | translate }}</button>
-          </div>
-        </form>
+            <div class="form-actions">
+              <button type="submit" [disabled]="editForm.invalid || saving" class="btn btn-primary">
+                {{ saving ? ('profile.changing' | translate) : ('common.save' | translate) }}
+              </button>
+              <button type="button" (click)="cancel()" class="btn btn-secondary">{{ 'common.cancel' | translate }}</button>
+            </div>
+          </form>
+        }
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .edit-container {
       padding: 2rem;

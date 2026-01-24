@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, AfterViewInit, inject, computed, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -33,7 +33,7 @@ interface Shape {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FormsModule],
+  imports: [RouterModule, TranslateModule, FormsModule],
   template: `
     <div class="min-h-screen flex flex-col">
       <header class="bg-slate-900 text-white border-b border-slate-800">

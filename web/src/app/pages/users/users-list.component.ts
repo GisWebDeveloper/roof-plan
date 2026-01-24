@@ -1,5 +1,5 @@
 import { Component, OnInit, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
@@ -10,165 +10,192 @@ import { CompanyService, Company } from '../../services/company.service';
 @Component({
   selector: 'app-users-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FormsModule],
+  imports: [RouterModule, TranslateModule, FormsModule],
   template: `
       <div class="users-container">
         <div class="header-section">
           <h2>{{ 'users.title' | translate }}</h2>
-          <div class="user-info" *ngIf="currentUser">
-            <span>{{ 'users.loggedInAs' | translate }}: {{ currentUser.name }} ({{ currentUser.roles.join(', ') }})</span>
-          </div>
-          <div *ngIf="userStore.isAdmin()">
-            <button class="btn btn-sm btn-info" (click)="createUser()">{{ 'users.createBtn' | translate }}</button>
-          </div>
+          @if (currentUser) {
+            <div class="user-info">
+              <span>{{ 'users.loggedInAs' | translate }}: {{ currentUser.name }} ({{ currentUser.roles.join(', ') }})</span>
+            </div>
+          }
+          @if (userStore.isAdmin()) {
+            <div>
+              <button class="btn btn-sm btn-info" (click)="createUser()">{{ 'users.createBtn' | translate }}</button>
+            </div>
+          }
         </div>
-
-      <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-      <div *ngIf="!loading" class="filters">
-        <div class="filters-row">
-          <div class="filter-item">
-            <label>{{ 'common.name' | translate }}</label>
-            <input class="filter-input" [value]="filterName" (input)="onFilterInput('name', $any($event.target).value)" placeholder="..." />
-          </div>
-          <div class="filter-item">
-            <label>{{ 'common.email' | translate }}</label>
-            <input class="filter-input" [value]="filterEmail" (input)="onFilterInput('email', $any($event.target).value)" placeholder="..." />
-          </div>
-          <div class="filter-item" *ngIf="userStore.isAdmin()">
-            <label>{{ 'common.company' | translate }}</label>
-            <div class="company-dropdown" #companyDropdown>
-              <div class="dropdown-trigger" (click)="toggleCompanyDropdown()">
-                <input 
-                  class="filter-input" 
-                  [value]="filterCompanyName || ''" 
-                  (input)="onCompanySearch($any($event.target).value)"
-                  (focus)="openCompanyDropdown()"
-                  placeholder="{{ 'users.filters.searchCompany' | translate }}"
-                  readonly />
-                <span class="dropdown-arrow">▼</span>
+      
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+      
+        @if (!loading) {
+          <div class="filters">
+            <div class="filters-row">
+              <div class="filter-item">
+                <label>{{ 'common.name' | translate }}</label>
+                <input class="filter-input" [value]="filterName" (input)="onFilterInput('name', $any($event.target).value)" placeholder="..." />
               </div>
-              <div class="dropdown-menu" *ngIf="companyDropdownOpen">
-                <div class="dropdown-search">
-                  <input 
-                    type="text" 
-                    [(ngModel)]="companySearchQuery"
-                    (input)="filterCompanies()"
-                    placeholder="{{ 'users.filters.searchCompany' | translate }}"
-                    class="search-input" />
+              <div class="filter-item">
+                <label>{{ 'common.email' | translate }}</label>
+                <input class="filter-input" [value]="filterEmail" (input)="onFilterInput('email', $any($event.target).value)" placeholder="..." />
+              </div>
+              @if (userStore.isAdmin()) {
+                <div class="filter-item">
+                  <label>{{ 'common.company' | translate }}</label>
+                  <div class="company-dropdown" #companyDropdown>
+                    <div class="dropdown-trigger" (click)="toggleCompanyDropdown()">
+                      <input
+                        class="filter-input"
+                        [value]="filterCompanyName || ''"
+                        (input)="onCompanySearch($any($event.target).value)"
+                        (focus)="openCompanyDropdown()"
+                        placeholder="{{ 'users.filters.searchCompany' | translate }}"
+                        readonly />
+                      <span class="dropdown-arrow">▼</span>
+                    </div>
+                    @if (companyDropdownOpen) {
+                      <div class="dropdown-menu">
+                        <div class="dropdown-search">
+                          <input
+                            type="text"
+                            [(ngModel)]="companySearchQuery"
+                            (input)="filterCompanies()"
+                            placeholder="{{ 'users.filters.searchCompany' | translate }}"
+                            class="search-input" />
+                        </div>
+                        <div class="dropdown-options">
+                          <div
+                            class="dropdown-option"
+                            (click)="selectCompany('')"
+                            [class.selected]="!filterCompanyName">
+                            {{ 'users.filters.allCompanies' | translate }}
+                          </div>
+                          @for (company of filteredCompanies; track company) {
+                            <div
+                              class="dropdown-option"
+                              (click)="selectCompany(company.name)"
+                              [class.selected]="filterCompanyName === company.name">
+                              {{ company.name }}
+                            </div>
+                          }
+                          @if (filteredCompanies.length === 0) {
+                            <div class="dropdown-option no-results">
+                              {{ 'users.filters.noCompanies' | translate }}
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
                 </div>
-                <div class="dropdown-options">
-                  <div 
-                    class="dropdown-option" 
-                    (click)="selectCompany('')"
-                    [class.selected]="!filterCompanyName">
-                    {{ 'users.filters.allCompanies' | translate }}
-                  </div>
-                  <div 
-                    *ngFor="let company of filteredCompanies" 
-                    class="dropdown-option"
-                    (click)="selectCompany(company.name)"
-                    [class.selected]="filterCompanyName === company.name">
-                    {{ company.name }}
-                  </div>
-                  <div *ngIf="filteredCompanies.length === 0" class="dropdown-option no-results">
-                    {{ 'users.filters.noCompanies' | translate }}
-                  </div>
-                </div>
+              }
+              <div class="filter-item">
+                <label>{{ 'users.filters.modeLabel' | translate }}</label>
+                <select class="filter-select" [value]="filterMode" (change)="onModeChange($any($event.target).value)">
+                  <option value="AND">{{ 'users.filters.and' | translate }}</option>
+                  <option value="OR">{{ 'users.filters.or' | translate }}</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button class="btn btn-sm btn-secondary" (click)="clearFilters()">{{ 'users.filters.clear' | translate }}</button>
               </div>
             </div>
           </div>
-          <div class="filter-item">
-            <label>{{ 'users.filters.modeLabel' | translate }}</label>
-            <select class="filter-select" [value]="filterMode" (change)="onModeChange($any($event.target).value)">
-              <option value="AND">{{ 'users.filters.and' | translate }}</option>
-              <option value="OR">{{ 'users.filters.or' | translate }}</option>
-            </select>
+        }
+      
+        @if (!loading && !errorMessage) {
+          <div class="users-table-container">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>{{ 'common.id' | translate }}</th>
+                  <th>{{ 'common.name' | translate }}</th>
+                  <th>{{ 'common.email' | translate }}</th>
+                  <th>{{ 'common.phone' | translate }}</th>
+                  <th>{{ 'common.company' | translate }}</th>
+                  <th>{{ 'common.roles' | translate }}</th>
+                  <th>{{ 'common.status' | translate }}</th>
+                  <th>{{ 'common.actions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of users; track user) {
+                  <tr [class.blocked]="user.blocked">
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.phone }}</td>
+                    <td>{{ user.companyName }}</td>
+                    <td>
+                      @for (role of user.roles; track role) {
+                        <span class="role-badge" [class]="'role-' + role.toLowerCase()">
+                          {{ role }}
+                        </span>
+                      }
+                    </td>
+                    <td>
+                      <span [class]="user.blocked ? 'status-blocked' : 'status-active'">
+                        {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
+                      </span>
+                    </td>
+                    <td class="actions">
+                      <button class="btn btn-sm btn-info" (click)="viewUser(user.id)">{{ 'common.view' | translate }}</button>
+                      <button
+                        class="btn btn-sm btn-warning"
+                        [disabled]="isCurrentUser(user)"
+                        (click)="editUser(user.id)">
+                        {{ 'common.edit' | translate }}
+                      </button>
+                      @if (canBlockUnblock()) {
+                        <button
+                          class="btn btn-sm"
+                          [class.btn-danger]="!user.blocked"
+                          [class.btn-success]="user.blocked"
+                          [disabled]="isCurrentUser(user)"
+                          (click)="toggleBlock(user)">
+                          {{ user.blocked ? ('common.active' | translate) : ('common.blocked' | translate) }}
+                        </button>
+                      }
+                      @if (userStore.isAdmin()) {
+                        <button
+                          class="btn btn-sm btn-danger"
+                          [disabled]="isCurrentUser(user)"
+                          (click)="deleteUser(user.id)">
+                          {{ 'common.delete' | translate }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           </div>
-          <div class="filter-actions">
-            <button class="btn btn-sm btn-secondary" (click)="clearFilters()">{{ 'users.filters.clear' | translate }}</button>
+        }
+      
+        @if (!loading && !errorMessage) {
+          <div class="pagination">
+            <div class="pagination-info">
+              {{ 'users.paginationInfo' | translate:{ page: (page + 1), totalPages: totalPages, totalElements: totalElements } }}
+            </div>
+            <div class="pagination-controls">
+              <label class="page-size">
+                {{ 'common.size' | translate }}:
+                <select [value]="pageSize" (change)="changePageSize($any($event.target).value)">
+                  @for (s of pageSizes; track s) {
+                    <option [value]="s">{{ s }}</option>
+                  }
+                </select>
+              </label>
+              <button class="btn btn-sm btn-secondary" (click)="prevPage()" [disabled]="page === 0">{{ 'common.prev' | translate }}</button>
+              <button class="btn btn-sm btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages - 1">{{ 'common.next' | translate }}</button>
+            </div>
           </div>
-        </div>
+        }
       </div>
-
-      <div *ngIf="!loading && !errorMessage" class="users-table-container">
-        <table class="users-table">
-          <thead>
-            <tr>
-              <th>{{ 'common.id' | translate }}</th>
-              <th>{{ 'common.name' | translate }}</th>
-              <th>{{ 'common.email' | translate }}</th>
-              <th>{{ 'common.phone' | translate }}</th>
-              <th>{{ 'common.company' | translate }}</th>
-              <th>{{ 'common.roles' | translate }}</th>
-              <th>{{ 'common.status' | translate }}</th>
-              <th>{{ 'common.actions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let user of users" [class.blocked]="user.blocked">
-              <td>{{ user.id }}</td>
-              <td>{{ user.name }}</td>
-              <td>{{ user.email }}</td>
-              <td>{{ user.phone }}</td>
-              <td>{{ user.companyName }}</td>
-              <td>
-                <span *ngFor="let role of user.roles" class="role-badge" [class]="'role-' + role.toLowerCase()">
-                  {{ role }}
-                </span>
-              </td>
-              <td>
-                <span [class]="user.blocked ? 'status-blocked' : 'status-active'">
-                  {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
-                </span>
-              </td>
-              <td class="actions">
-                <button class="btn btn-sm btn-info" (click)="viewUser(user.id)">{{ 'common.view' | translate }}</button>
-                <button 
-                  class="btn btn-sm btn-warning" 
-                  [disabled]="isCurrentUser(user)"
-                  (click)="editUser(user.id)">
-                  {{ 'common.edit' | translate }}
-                </button>
-                <button 
-                  *ngIf="canBlockUnblock()"
-                  class="btn btn-sm" 
-                  [class.btn-danger]="!user.blocked"
-                  [class.btn-success]="user.blocked"
-                  [disabled]="isCurrentUser(user)"
-                  (click)="toggleBlock(user)">
-                  {{ user.blocked ? ('common.active' | translate) : ('common.blocked' | translate) }}
-                </button>
-                <button 
-                  *ngIf="userStore.isAdmin()"
-                  class="btn btn-sm btn-danger"
-                  [disabled]="isCurrentUser(user)"
-                  (click)="deleteUser(user.id)">
-                  {{ 'common.delete' | translate }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div *ngIf="!loading && !errorMessage" class="pagination">
-        <div class="pagination-info">
-          {{ 'users.paginationInfo' | translate:{ page: (page + 1), totalPages: totalPages, totalElements: totalElements } }}
-        </div>
-        <div class="pagination-controls">
-          <label class="page-size">
-            {{ 'common.size' | translate }}:
-            <select [value]="pageSize" (change)="changePageSize($any($event.target).value)">
-              <option *ngFor="let s of pageSizes" [value]="s">{{ s }}</option>
-            </select>
-          </label>
-          <button class="btn btn-sm btn-secondary" (click)="prevPage()" [disabled]="page === 0">{{ 'common.prev' | translate }}</button>
-          <button class="btn btn-sm btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages - 1">{{ 'common.next' | translate }}</button>
-        </div>
-      </div>
-      </div>
-  `,
+      `,
   styles: [`
     .users-container {
       padding: 2rem;

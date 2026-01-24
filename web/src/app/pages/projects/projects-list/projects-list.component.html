@@ -1,7 +1,7 @@
 <div class="card-paper p-6">
   <div class="flex items-center justify-between mb-6">
     <h1 class="text-2xl font-semibold text-slate-900">{{ 'projects.title' | translate }}</h1>
-    <button 
+    <button
       (click)="openCreateModal()"
       class="btn-primary">
       {{ 'projects.create' | translate }}
@@ -21,106 +21,121 @@
       <label class="block text-sm font-medium text-slate-700 mb-1">
         {{ 'projects.filters.company' | translate }}
       </label>
-      <div class="relative" *ngIf="isAdmin">
-        <div class="company-dropdown" #companyDropdown>
-          <div class="dropdown-trigger" (click)="toggleCompanyDropdown()">
-            <input 
-              class="input" 
-              [value]="selectedCompanyName || ''" 
-              (input)="onCompanySearch($any($event.target).value)"
-              (focus)="openCompanyDropdown()"
-              placeholder="{{ 'users.filters.searchCompany' | translate }}"
-              readonly />
-            <span class="dropdown-arrow">▼</span>
-          </div>
-          <div class="dropdown-menu" *ngIf="companyDropdownOpen">
-            <div class="dropdown-search">
-              <input 
-                type="text" 
-                [(ngModel)]="companySearchQuery"
-                (input)="filterCompanies()"
+      @if (isAdmin) {
+        <div class="relative">
+          <div class="company-dropdown" #companyDropdown>
+            <div class="dropdown-trigger" (click)="toggleCompanyDropdown()">
+              <input
+                class="input"
+                [value]="selectedCompanyName || ''"
+                (input)="onCompanySearch($any($event.target).value)"
+                (focus)="openCompanyDropdown()"
                 placeholder="{{ 'users.filters.searchCompany' | translate }}"
-                class="search-input" />
+                readonly />
+              <span class="dropdown-arrow">▼</span>
             </div>
-            <div class="dropdown-options">
-              <div 
-                class="dropdown-option" 
-                (click)="selectCompany(null)"
-                [class.selected]="!filterCompanyId">
-                {{ 'users.filters.allCompanies' | translate }}
+            @if (companyDropdownOpen) {
+              <div class="dropdown-menu">
+                <div class="dropdown-search">
+                  <input
+                    type="text"
+                    [(ngModel)]="companySearchQuery"
+                    (input)="filterCompanies()"
+                    placeholder="{{ 'users.filters.searchCompany' | translate }}"
+                    class="search-input" />
+                </div>
+                <div class="dropdown-options">
+                  <div
+                    class="dropdown-option"
+                    (click)="selectCompany(null)"
+                    [class.selected]="!filterCompanyId">
+                    {{ 'users.filters.allCompanies' | translate }}
+                  </div>
+                  @for (company of filteredCompanies; track company) {
+                    <div
+                      class="dropdown-option"
+                      (click)="selectCompany(company)"
+                      [class.selected]="filterCompanyId === company.id">
+                      {{ company.name }}
+                    </div>
+                  }
+                  @if (filteredCompanies.length === 0) {
+                    <div class="dropdown-option no-results">
+                      {{ 'users.filters.noCompanies' | translate }}
+                    </div>
+                  }
+                </div>
               </div>
-              <div 
-                *ngFor="let company of filteredCompanies" 
-                class="dropdown-option"
-                (click)="selectCompany(company)"
-                [class.selected]="filterCompanyId === company.id">
-                {{ company.name }}
-              </div>
-              <div *ngIf="filteredCompanies.length === 0" class="dropdown-option no-results">
-                {{ 'users.filters.noCompanies' | translate }}
-              </div>
-            </div>
+            }
           </div>
         </div>
-      </div>
-      <input 
-        *ngIf="!isAdmin"
-        type="text"
-        [value]="selectedCompanyName || ''"
-        [disabled]="true"
-        class="input opacity-60 cursor-not-allowed" />
+      }
+      @if (!isAdmin) {
+        <input
+          type="text"
+          [value]="selectedCompanyName || ''"
+          [disabled]="true"
+          class="input opacity-60 cursor-not-allowed" />
+      }
     </div>
-    
+
     <!-- User Filter -->
-    <div class="flex-1" *ngIf="isOwnerOrAdmin || isAdmin">
-      <label class="block text-sm font-medium text-slate-700 mb-1">
-        {{ 'projects.filters.user' | translate }}
-      </label>
-      <div class="relative">
-        <div class="user-dropdown" #userDropdown>
-          <div class="dropdown-trigger" (click)="toggleUserDropdown()">
-            <input 
-              class="input" 
-              [value]="selectedUserName || ''" 
-              (input)="onUserSearch($any($event.target).value)"
-              (focus)="openUserDropdown()"
-              placeholder="{{ 'projects.filters.searchUser' | translate }}"
-              readonly />
-            <span class="dropdown-arrow">▼</span>
-          </div>
-          <div class="dropdown-menu" *ngIf="userDropdownOpen">
-            <div class="dropdown-search">
-              <input 
-                type="text" 
-                [(ngModel)]="userSearchQuery"
-                (input)="filterUsers()"
+    @if (isOwnerOrAdmin || isAdmin) {
+      <div class="flex-1">
+        <label class="block text-sm font-medium text-slate-700 mb-1">
+          {{ 'projects.filters.user' | translate }}
+        </label>
+        <div class="relative">
+          <div class="user-dropdown" #userDropdown>
+            <div class="dropdown-trigger" (click)="toggleUserDropdown()">
+              <input
+                class="input"
+                [value]="selectedUserName || ''"
+                (input)="onUserSearch($any($event.target).value)"
+                (focus)="openUserDropdown()"
                 placeholder="{{ 'projects.filters.searchUser' | translate }}"
-                class="search-input" />
+                readonly />
+              <span class="dropdown-arrow">▼</span>
             </div>
-            <div class="dropdown-options">
-              <div 
-                class="dropdown-option" 
-                (click)="selectUser(null)"
-                [class.selected]="!filterUserId">
-                {{ 'projects.filters.allUsers' | translate }}
+            @if (userDropdownOpen) {
+              <div class="dropdown-menu">
+                <div class="dropdown-search">
+                  <input
+                    type="text"
+                    [(ngModel)]="userSearchQuery"
+                    (input)="filterUsers()"
+                    placeholder="{{ 'projects.filters.searchUser' | translate }}"
+                    class="search-input" />
+                </div>
+                <div class="dropdown-options">
+                  <div
+                    class="dropdown-option"
+                    (click)="selectUser(null)"
+                    [class.selected]="!filterUserId">
+                    {{ 'projects.filters.allUsers' | translate }}
+                  </div>
+                  @for (user of filteredUsers; track user) {
+                    <div
+                      class="dropdown-option"
+                      (click)="selectUser(user)"
+                      [class.selected]="filterUserId === user.id">
+                      {{ user.name }} ({{ user.email }})
+                    </div>
+                  }
+                  @if (filteredUsers.length === 0) {
+                    <div class="dropdown-option no-results">
+                      {{ 'projects.filters.noUsers' | translate }}
+                    </div>
+                  }
+                </div>
               </div>
-              <div 
-                *ngFor="let user of filteredUsers" 
-                class="dropdown-option"
-                (click)="selectUser(user)"
-                [class.selected]="filterUserId === user.id">
-                {{ user.name }} ({{ user.email }})
-              </div>
-              <div *ngIf="filteredUsers.length === 0" class="dropdown-option no-results">
-                {{ 'projects.filters.noUsers' | translate }}
-              </div>
-            </div>
+            }
           </div>
         </div>
       </div>
-    </div>
-    
-    <button 
+    }
+
+    <button
       (click)="clearFilters()"
       class="btn-secondary">
       {{ 'users.filters.clear' | translate }}
@@ -128,121 +143,141 @@
   </div>
 
   <!-- Projects Table -->
-  <div *ngIf="!loading" class="overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>{{ 'projects.name' | translate }}</th>
-          <th *ngIf="isOwnerOrAdmin">{{ 'projects.user' | translate }}</th>
-          <th *ngIf="isAdmin">{{ 'projects.company' | translate }}</th>
-          <th>{{ 'projects.createDate' | translate }}</th>
-          <th>{{ 'common.actions' | translate }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let project of projects">
-          <td>
-            <div *ngIf="editingProjectId !== project.id; else editNameTpl">
-              {{ project.name }}
-            </div>
-            <ng-template #editNameTpl>
-              <input
-                class="input"
-                type="text"
-                [(ngModel)]="editingName"
-                [disabled]="savingEdit"
-                (keydown.enter)="saveInlineEdit(project)"
-                (keydown.escape)="cancelInlineEdit()" />
-            </ng-template>
-          </td>
-          <td *ngIf="isOwnerOrAdmin">{{ project.userName }}</td>
-          <td *ngIf="isAdmin">{{ project.companyName }}</td>
-          <td>{{ formatDate(project.createDate) }}</td>
-          <td>
-            <div class="flex gap-2">
-              <button 
-                (click)="viewProject(project.id)"
-                class="btn-secondary text-sm px-3 py-1">
-                {{ 'common.view' | translate }}
-              </button>
-              <button
-                (click)="openEditor(project.id)"
-                class="btn-secondary text-sm px-3 py-1"
-                [disabled]="editingProjectId === project.id || savingEdit"
-                [class.opacity-50]="editingProjectId === project.id || savingEdit"
-                [class.cursor-not-allowed]="editingProjectId === project.id || savingEdit"
-                title="Editor">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
-                  <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
-                </svg>
-              </button>
-              <button
-                *ngIf="editingProjectId !== project.id"
-                (click)="startInlineEdit(project)"
-                class="btn-secondary text-sm px-3 py-1">
-                {{ 'common.edit' | translate }}
-              </button>
-              <button
-                *ngIf="editingProjectId === project.id"
-                (click)="saveInlineEdit(project)"
-                [disabled]="savingEdit || !editingName.trim()"
-                class="btn-primary text-sm px-3 py-1"
-                [class.opacity-50]="savingEdit || !editingName.trim()"
-                [class.cursor-not-allowed]="savingEdit || !editingName.trim()">
-                {{ 'common.save' | translate }}
-              </button>
-              <button
-                *ngIf="editingProjectId === project.id"
-                (click)="cancelInlineEdit()"
-                [disabled]="savingEdit"
-                class="btn-secondary text-sm px-3 py-1"
-                [class.opacity-50]="savingEdit"
-                [class.cursor-not-allowed]="savingEdit">
-                {{ 'common.cancel' | translate }}
-              </button>
-              <button 
-                (click)="deleteProject(project.id)"
-                [disabled]="editingProjectId === project.id || savingEdit"
-                class="btn-secondary text-sm px-3 py-1 text-red-600 hover:text-red-700">
-                {{ 'common.delete' | translate }}
-              </button>
-            </div>
-          </td>
-        </tr>
-        <tr *ngIf="projects.length === 0">
-          <td [attr.colspan]="isAdmin ? 5 : (isOwnerOrAdmin ? 4 : 3)" class="text-center py-4 text-slate-500">
-            {{ 'projects.noProjects' | translate }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  @if (!loading) {
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ 'projects.name' | translate }}</th>
+            @if (isOwnerOrAdmin) {
+              <th>{{ 'projects.user' | translate }}</th>
+            }
+            @if (isAdmin) {
+              <th>{{ 'projects.company' | translate }}</th>
+            }
+            <th>{{ 'projects.createDate' | translate }}</th>
+            <th>{{ 'common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (project of projects; track project) {
+            <tr>
+              <td>
+                @if (editingProjectId !== project.id) {
+                  <div>
+                    {{ project.name }}
+                  </div>
+                } @else {
+                  <input
+                    class="input"
+                    type="text"
+                    [(ngModel)]="editingName"
+                    [disabled]="savingEdit"
+                    (keydown.enter)="saveInlineEdit(project)"
+                    (keydown.escape)="cancelInlineEdit()" />
+                }
+              </td>
+              @if (isOwnerOrAdmin) {
+                <td>{{ project.userName }}</td>
+              }
+              @if (isAdmin) {
+                <td>{{ project.companyName }}</td>
+              }
+              <td>{{ formatDate(project.createDate) }}</td>
+              <td>
+                <div class="flex gap-2">
+                  <button
+                    (click)="viewProject(project.id)"
+                    class="btn-secondary text-sm px-3 py-1">
+                    {{ 'common.view' | translate }}
+                  </button>
+                  <button
+                    (click)="openEditor(project.id)"
+                    class="btn-secondary text-sm px-3 py-1"
+                    [disabled]="editingProjectId === project.id || savingEdit"
+                    [class.opacity-50]="editingProjectId === project.id || savingEdit"
+                    [class.cursor-not-allowed]="editingProjectId === project.id || savingEdit"
+                    title="Editor">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4">
+                      <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
+                    </svg>
+                  </button>
+                  @if (editingProjectId !== project.id) {
+                    <button
+                      (click)="startInlineEdit(project)"
+                      class="btn-secondary text-sm px-3 py-1">
+                      {{ 'common.edit' | translate }}
+                    </button>
+                  }
+                  @if (editingProjectId === project.id) {
+                    <button
+                      (click)="saveInlineEdit(project)"
+                      [disabled]="savingEdit || !editingName.trim()"
+                      class="btn-primary text-sm px-3 py-1"
+                      [class.opacity-50]="savingEdit || !editingName.trim()"
+                      [class.cursor-not-allowed]="savingEdit || !editingName.trim()">
+                      {{ 'common.save' | translate }}
+                    </button>
+                  }
+                  @if (editingProjectId === project.id) {
+                    <button
+                      (click)="cancelInlineEdit()"
+                      [disabled]="savingEdit"
+                      class="btn-secondary text-sm px-3 py-1"
+                      [class.opacity-50]="savingEdit"
+                      [class.cursor-not-allowed]="savingEdit">
+                      {{ 'common.cancel' | translate }}
+                    </button>
+                  }
+                  <button
+                    (click)="deleteProject(project.id)"
+                    [disabled]="editingProjectId === project.id || savingEdit"
+                    class="btn-secondary text-sm px-3 py-1 text-red-600 hover:text-red-700">
+                    {{ 'common.delete' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+          @if (projects.length === 0) {
+            <tr>
+              <td [attr.colspan]="isAdmin ? 5 : (isOwnerOrAdmin ? 4 : 3)" class="text-center py-4 text-slate-500">
+                {{ 'projects.noProjects' | translate }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 
   <!-- Pagination -->
-  <div *ngIf="!loading && totalPages > 1" class="mt-4 flex items-center justify-between">
-    <div class="text-sm text-slate-600">
-      {{ 'users.paginationInfo' | translate: { page: currentPage + 1, totalPages: totalPages, totalElements: totalElements } }}
+  @if (!loading && totalPages > 1) {
+    <div class="mt-4 flex items-center justify-between">
+      <div class="text-sm text-slate-600">
+        {{ 'users.paginationInfo' | translate: { page: currentPage + 1, totalPages: totalPages, totalElements: totalElements } }}
+      </div>
+      <div class="flex gap-2">
+        <button
+          (click)="goToPage(currentPage - 1)"
+          [disabled]="currentPage === 0"
+          class="btn-secondary"
+          [class.opacity-50]="currentPage === 0"
+          [class.cursor-not-allowed]="currentPage === 0">
+          {{ 'common.prev' | translate }}
+        </button>
+        <span class="px-4 py-2 text-sm text-slate-700">
+          {{ currentPage + 1 }} / {{ totalPages }}
+        </span>
+        <button
+          (click)="goToPage(currentPage + 1)"
+          [disabled]="currentPage >= totalPages - 1"
+          class="btn-secondary"
+          [class.opacity-50]="currentPage >= totalPages - 1"
+          [class.cursor-not-allowed]="currentPage >= totalPages - 1">
+          {{ 'common.next' | translate }}
+        </button>
+      </div>
     </div>
-    <div class="flex gap-2">
-      <button 
-        (click)="goToPage(currentPage - 1)"
-        [disabled]="currentPage === 0"
-        class="btn-secondary"
-        [class.opacity-50]="currentPage === 0"
-        [class.cursor-not-allowed]="currentPage === 0">
-        {{ 'common.prev' | translate }}
-      </button>
-      <span class="px-4 py-2 text-sm text-slate-700">
-        {{ currentPage + 1 }} / {{ totalPages }}
-      </span>
-      <button 
-        (click)="goToPage(currentPage + 1)"
-        [disabled]="currentPage >= totalPages - 1"
-        class="btn-secondary"
-        [class.opacity-50]="currentPage >= totalPages - 1"
-        [class.cursor-not-allowed]="currentPage >= totalPages - 1">
-        {{ 'common.next' | translate }}
-      </button>
-    </div>
-  </div>
+  }
 </div>

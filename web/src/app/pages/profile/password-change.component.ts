@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, UpdateUserRequest } from '../../services/user.service';
@@ -10,44 +10,52 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-password-change',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslateModule],
+  imports: [ReactiveFormsModule, RouterModule, TranslateModule],
   template: `
     <div class="edit-container">
       <div class="edit-card">
         <h2>{{ 'profile.changePasswordTitle' | translate }}</h2>
-        
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
+    
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
         <form [formGroup]="passwordForm" (ngSubmit)="onSubmit()">
           <div class="form-group">
             <label for="password">{{ 'profile.newPassword' | translate }} *</label>
-            <input 
-              type="password" 
-              id="password" 
+            <input
+              type="password"
+              id="password"
               formControlName="password"
               class="form-control"
               [class.error]="passwordForm.get('password')?.invalid && passwordForm.get('password')?.touched">
-            <div *ngIf="passwordForm.get('password')?.invalid && passwordForm.get('password')?.touched" class="error-message">
-              {{ 'profile.newPassword' | translate }} *
-            </div>
+            @if (passwordForm.get('password')?.invalid && passwordForm.get('password')?.touched) {
+              <div class="error-message">
+                {{ 'profile.newPassword' | translate }} *
+              </div>
+            }
           </div>
-
+    
           <div class="form-group">
             <label for="confirmPassword">{{ 'profile.confirmPassword' | translate }} *</label>
-            <input 
-              type="password" 
-              id="confirmPassword" 
+            <input
+              type="password"
+              id="confirmPassword"
               formControlName="confirmPassword"
               class="form-control"
               [class.error]="passwordForm.get('confirmPassword')?.invalid && passwordForm.get('confirmPassword')?.touched">
-            <div *ngIf="passwordForm.get('confirmPassword')?.invalid && passwordForm.get('confirmPassword')?.touched" class="error-message">
-              {{ 'profile.confirmPassword' | translate }} *
-            </div>
-            <div *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.get('confirmPassword')?.touched" class="error-message">
-              {{ 'profile.confirmPassword' | translate }} *
-            </div>
+            @if (passwordForm.get('confirmPassword')?.invalid && passwordForm.get('confirmPassword')?.touched) {
+              <div class="error-message">
+                {{ 'profile.confirmPassword' | translate }} *
+              </div>
+            }
+            @if (passwordForm.hasError('passwordMismatch') && passwordForm.get('confirmPassword')?.touched) {
+              <div class="error-message">
+                {{ 'profile.confirmPassword' | translate }} *
+              </div>
+            }
           </div>
-
+    
           <div class="form-actions">
             <button type="submit" [disabled]="passwordForm.invalid || saving" class="btn btn-primary">
               {{ saving ? ('profile.changing' | translate) : ('profile.changePasswordTitle' | translate) }}
@@ -57,7 +65,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
         </form>
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .edit-container {
       padding: 2rem;

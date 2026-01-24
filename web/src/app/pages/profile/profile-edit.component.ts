@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User, UpdateUserRequest } from '../../services/user.service';
@@ -10,39 +10,46 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-profile-edit',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslateModule],
+  imports: [ReactiveFormsModule, RouterModule, TranslateModule],
   template: `
     <div class="edit-container">
       <div class="edit-card">
         <h2>{{ 'profile.editTitle' | translate }}</h2>
-        
-        <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-        <form *ngIf="!loading && editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
-          <div class="form-group">
-            <label for="name">{{ 'common.name' | translate }} *</label>
-            <input 
-              type="text" 
-              id="name" 
-              formControlName="name"
-              class="form-control"
-              [class.error]="editForm.get('name')?.invalid && editForm.get('name')?.touched">
-            <div *ngIf="editForm.get('name')?.invalid && editForm.get('name')?.touched" class="error-message">
-              {{ 'common.name' | translate }} *
+    
+        @if (loading) {
+          <div class="loading">{{ 'common.loading' | translate }}</div>
+        }
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
+        @if (!loading && editForm) {
+          <form [formGroup]="editForm" (ngSubmit)="onSubmit()">
+            <div class="form-group">
+              <label for="name">{{ 'common.name' | translate }} *</label>
+              <input
+                type="text"
+                id="name"
+                formControlName="name"
+                class="form-control"
+                [class.error]="editForm.get('name')?.invalid && editForm.get('name')?.touched">
+              @if (editForm.get('name')?.invalid && editForm.get('name')?.touched) {
+                <div class="error-message">
+                  {{ 'common.name' | translate }} *
+                </div>
+              }
             </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" [disabled]="editForm.invalid || saving" class="btn btn-primary">
-              {{ saving ? ('profile.changing' | translate) : ('common.save' | translate) }}
-            </button>
-            <button type="button" (click)="cancel()" class="btn btn-secondary">{{ 'common.cancel' | translate }}</button>
-          </div>
-        </form>
+            <div class="form-actions">
+              <button type="submit" [disabled]="editForm.invalid || saving" class="btn btn-primary">
+                {{ saving ? ('profile.changing' | translate) : ('common.save' | translate) }}
+              </button>
+              <button type="button" (click)="cancel()" class="btn btn-secondary">{{ 'common.cancel' | translate }}</button>
+            </div>
+          </form>
+        }
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .edit-container {
       padding: 2rem;

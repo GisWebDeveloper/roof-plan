@@ -1,5 +1,5 @@
 import { Component, OnInit, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -16,7 +16,7 @@ import { ProjectCreateModalComponent } from '../project-create-modal/project-cre
 @Component({
   selector: 'app-projects-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FormsModule, ProjectCreateModalComponent],
+  imports: [RouterModule, TranslateModule, FormsModule, ProjectCreateModalComponent],
   templateUrl: './projects-list.component.html',
   styleUrls: ['./projects-list.component.css']
 })

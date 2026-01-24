@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule, RouterOutlet, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../services/auth.service';
@@ -9,7 +9,7 @@ import { UserStore } from '../services/user.store';
 @Component({
   selector: 'app-authenticated-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, RouterOutlet, TranslateModule],
+  imports: [RouterModule, RouterOutlet, TranslateModule],
   template: `
     <div class="min-h-screen flex flex-col">
       <header class="sticky top-0 z-50 bg-slate-900 text-white border-b border-slate-800">

@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
 import { UserStore } from '../../services/user.store';
@@ -9,7 +9,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-company-view',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [RouterModule, TranslateModule],
   template: `
     <div class="view-container">
       <div class="view-card">
@@ -19,30 +19,34 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             <button class="btn btn-primary" (click)="editCompany()">{{ 'common.edit' | translate }}</button>
           </div>
         </div>
-
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-        <div *ngIf="!loading && company" class="company-details">
-          <div class="detail-row">
-            <span class="label">{{ 'common.id' | translate }}:</span>
-            <span class="value">{{ company.id }}</span>
+    
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
+        @if (!loading && company) {
+          <div class="company-details">
+            <div class="detail-row">
+              <span class="label">{{ 'common.id' | translate }}:</span>
+              <span class="value">{{ company.id }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.name' | translate }}:</span>
+              <span class="value">{{ company.name }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.address' | translate }}:</span>
+              <span class="value">{{ company.address }}</span>
+            </div>
           </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.name' | translate }}:</span>
-            <span class="value">{{ company.name }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.address' | translate }}:</span>
-            <span class="value">{{ company.address }}</span>
-          </div>
-        </div>
-
+        }
+    
         <div class="back-section">
           <button class="btn btn-secondary" (click)="goBack()">{{ 'companies.backToCompanies' | translate }}</button>
         </div>
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .view-container {
       padding: 2rem;

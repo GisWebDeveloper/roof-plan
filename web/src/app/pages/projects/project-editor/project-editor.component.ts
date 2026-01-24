@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +18,7 @@ import { unByKey } from 'ol/Observable';
 @Component({
   selector: 'app-project-editor',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FormsModule],
+  imports: [RouterModule, TranslateModule, FormsModule],
   templateUrl: './project-editor.component.html',
   styleUrl: './project-editor.component.scss'
 })

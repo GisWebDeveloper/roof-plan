@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { UserStore } from '../../services/user.store';
@@ -9,62 +9,70 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-user-view',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [RouterModule, TranslateModule],
   template: `
     <div class="view-container">
       <div class="view-card">
         <div class="header-section">
           <h2>{{ 'users.detailsTitle' | translate }}</h2>
-          <div class="actions" *ngIf="canEdit()">
-            <button class="btn btn-primary" (click)="editUser()">{{ 'common.edit' | translate }}</button>
-          </div>
+          @if (canEdit()) {
+            <div class="actions">
+              <button class="btn btn-primary" (click)="editUser()">{{ 'common.edit' | translate }}</button>
+            </div>
+          }
         </div>
-
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-        <div *ngIf="!loading && user" class="user-details">
-          <div class="detail-row">
-            <span class="label">{{ 'common.id' | translate }}:</span>
-            <span class="value">{{ user.id }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.name' | translate }}:</span>
-            <span class="value">{{ user.name }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.email' | translate }}:</span>
-            <span class="value">{{ user.email }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.phone' | translate }}:</span>
-            <span class="value">{{ user.phone }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.company' | translate }}:</span>
-            <span class="value">{{ user.companyName }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.roles' | translate }}:</span>
-            <span class="value">
-              <span *ngFor="let role of user.roles" class="role-badge" [class]="'role-' + role.toLowerCase()">
-                {{ role }}
+    
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
+        @if (!loading && user) {
+          <div class="user-details">
+            <div class="detail-row">
+              <span class="label">{{ 'common.id' | translate }}:</span>
+              <span class="value">{{ user.id }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.name' | translate }}:</span>
+              <span class="value">{{ user.name }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.email' | translate }}:</span>
+              <span class="value">{{ user.email }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.phone' | translate }}:</span>
+              <span class="value">{{ user.phone }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.company' | translate }}:</span>
+              <span class="value">{{ user.companyName }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.roles' | translate }}:</span>
+              <span class="value">
+                @for (role of user.roles; track role) {
+                  <span class="role-badge" [class]="'role-' + role.toLowerCase()">
+                    {{ role }}
+                  </span>
+                }
               </span>
-            </span>
+            </div>
+            <div class="detail-row">
+              <span class="label">{{ 'common.status' | translate }}:</span>
+              <span class="value" [class]="user.blocked ? 'status-blocked' : 'status-active'">
+                {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
+              </span>
+            </div>
           </div>
-          <div class="detail-row">
-            <span class="label">{{ 'common.status' | translate }}:</span>
-            <span class="value" [class]="user.blocked ? 'status-blocked' : 'status-active'">
-              {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
-            </span>
-          </div>
-        </div>
-
+        }
+    
         <div class="back-section">
           <button class="btn btn-secondary" (click)="goBack()">{{ 'users.backToUsers' | translate }}</button>
         </div>
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .view-container {
       padding: 2rem;

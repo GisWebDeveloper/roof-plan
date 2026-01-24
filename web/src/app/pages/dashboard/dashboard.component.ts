@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
@@ -9,79 +9,90 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [RouterModule, TranslateModule],
   template: `
     <div class="dashboard-container">
       <div class="dashboard-card">
         <h2>{{ 'dashboard.title' | translate }}</h2>
-        
-        <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
-        
-        <div *ngIf="!loading && user" class="user-info">
-          <div class="info-section">
-            <h3>{{ 'dashboard.personalInfo' | translate }}</h3>
-            <div class="info-row">
-              <span class="label">{{ 'common.name' | translate }}:</span>
-              <span class="value">{{ user.name }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ 'common.email' | translate }}:</span>
-              <span class="value">{{ user.email }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ 'common.phone' | translate }}:</span>
-              <span class="value">{{ user.phone }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ 'common.company' | translate }}:</span>
-              <span class="value">{{ user.companyName }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ 'common.roles' | translate }}:</span>
-              <span class="value">
-                <span *ngFor="let role of user.roles" class="role-badge" [class]="'role-' + role.toLowerCase()">
-                  {{ role }}
+    
+        @if (loading) {
+          <div class="loading">{{ 'common.loading' | translate }}</div>
+        }
+    
+        @if (!loading && user) {
+          <div class="user-info">
+            <div class="info-section">
+              <h3>{{ 'dashboard.personalInfo' | translate }}</h3>
+              <div class="info-row">
+                <span class="label">{{ 'common.name' | translate }}:</span>
+                <span class="value">{{ user.name }}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ 'common.email' | translate }}:</span>
+                <span class="value">{{ user.email }}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ 'common.phone' | translate }}:</span>
+                <span class="value">{{ user.phone }}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ 'common.company' | translate }}:</span>
+                <span class="value">{{ user.companyName }}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ 'common.roles' | translate }}:</span>
+                <span class="value">
+                  @for (role of user.roles; track role) {
+                    <span class="role-badge" [class]="'role-' + role.toLowerCase()">
+                      {{ role }}
+                    </span>
+                  }
                 </span>
-              </span>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ 'common.status' | translate }}:</span>
+                <span class="value" [class]="user.blocked ? 'status-blocked' : 'status-active'">
+                  {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
+                </span>
+              </div>
             </div>
-            <div class="info-row">
-              <span class="label">{{ 'common.status' | translate }}:</span>
-              <span class="value" [class]="user.blocked ? 'status-blocked' : 'status-active'">
-                {{ user.blocked ? ('common.blocked' | translate) : ('common.active' | translate) }}
-              </span>
+            <div class="actions-section">
+              <button class="btn btn-primary" (click)="editProfile()">{{ 'dashboard.editProfile' | translate }}</button>
+              <button class="btn btn-secondary" (click)="changePassword()">{{ 'dashboard.changePassword' | translate }}</button>
             </div>
           </div>
-
-          <div class="actions-section">
-            <button class="btn btn-primary" (click)="editProfile()">{{ 'dashboard.editProfile' | translate }}</button>
-            <button class="btn btn-secondary" (click)="changePassword()">{{ 'dashboard.changePassword' | translate }}</button>
+        }
+    
+        @if (errorMessage) {
+          <div class="error-message">{{ errorMessage }}</div>
+        }
+    
+        @if (!loading && user) {
+          <div class="quick-actions">
+            <h3>{{ 'dashboard.quickActions' | translate }}</h3>
+            <div class="actions-grid">
+              @if (userStore.isOwnerOrAdmin()) {
+                <button
+                  class="action-card"
+                  (click)="goToUsers()">
+                  <span class="action-icon">👥</span>
+                  <span class="action-text">{{ 'dashboard.manageUsers' | translate }}</span>
+                </button>
+              }
+              @if (userStore.isAdmin()) {
+                <button
+                  class="action-card"
+                  (click)="goToCompanies()">
+                  <span class="action-icon">🏢</span>
+                  <span class="action-text">{{ 'dashboard.manageCompanies' | translate }}</span>
+                </button>
+              }
+            </div>
           </div>
-        </div>
-
-        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-
-        <div *ngIf="!loading && user" class="quick-actions">
-          <h3>{{ 'dashboard.quickActions' | translate }}</h3>
-          <div class="actions-grid">
-            <button 
-              *ngIf="userStore.isOwnerOrAdmin()"
-              class="action-card"
-              (click)="goToUsers()">
-              <span class="action-icon">👥</span>
-              <span class="action-text">{{ 'dashboard.manageUsers' | translate }}</span>
-            </button>
-            <button 
-              *ngIf="userStore.isAdmin()"
-              class="action-card"
-              (click)="goToCompanies()">
-              <span class="action-icon">🏢</span>
-              <span class="action-text">{{ 'dashboard.manageCompanies' | translate }}</span>
-            </button>
-          </div>
-        </div>
+        }
       </div>
     </div>
-  `,
+    `,
   styles: [`
     .dashboard-container {
       padding: 2rem;
