@@ -5,7 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { ProjectService, Project } from '../../services/project.service';
+import { ProjectService, Project, CreateProjectPayload, CreateProjectItemRequest } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 import { UserStore } from '../../services/user.store';
 import { LoaderService } from '../../services/loader.service';
@@ -678,7 +678,7 @@ export class ProjectsListComponent implements OnInit {
     this.showCreateModal = true;
   }
 
-  onCreateProject(data: { name: string; type: 'template' | 'side'; template?: string; sideLengths?: Record<string, number>; items?: any[] }): void {
+  onCreateProject(data: CreateProjectPayload): void {
     this.projectService.createProject({ name: data.name }).subscribe({
       next: (project) => {
         // If template project with items, create items
@@ -697,7 +697,7 @@ export class ProjectsListComponent implements OnInit {
     });
   }
 
-  createProjectItems(projectId: number, items: any[]): void {
+  createProjectItems(projectId: number, items: CreateProjectItemRequest[]): void {
     if (!items || items.length === 0) {
       this.router.navigate(['/projects', projectId, 'editor']);
       return;

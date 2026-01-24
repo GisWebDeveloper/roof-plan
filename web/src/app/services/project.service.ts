@@ -36,6 +36,15 @@ export interface CreateProjectItemRequest {
   data?: string;
 }
 
+/** Payload emitted by create modal and consumed by projects-list.onCreateProject */
+export interface CreateProjectPayload {
+  name: string;
+  type: 'template' | 'side';
+  template?: string;
+  sideLengths?: Record<string, number>;
+  items?: CreateProjectItemRequest[];
+}
+
 export interface UpdateProjectItemRequest {
   name: string;
   data?: string;

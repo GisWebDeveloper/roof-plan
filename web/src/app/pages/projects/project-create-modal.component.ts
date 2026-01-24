@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { TemplateConfig, TemplateSide } from './project-templates/template-config.interface';
+import { CreateProjectPayload, CreateProjectItemRequest } from '../../services/project.service';
 
 export type ProjectCreateType = 'template' | 'side';
 
@@ -185,9 +186,10 @@ export type ProjectCreateType = 'template' | 'side';
                       </label>
                       <input
                         type="number"
-                        [value]="getSideLength(side.id)"
-                        (input)="updateSideLength(side.id, $event)"
-                        min="0.1"
+                        [ngModel]="getSideLength(side.id)"
+                        (ngModelChange)="onSideLengthChange(side.id, $event)"
+                        [name]="'side-' + side.id"
+                        min="0"
                         step="0.1"
                         class="w-20 px-2 py-1 border-2 text-sm focus:outline-none transition-colors"
                         [style.borderColor]="side.color || '#cbd5e1'"
@@ -213,9 +215,10 @@ export type ProjectCreateType = 'template' | 'side';
                           </label>
                           <input
                             type="number"
-                            [value]="getSideLength(side.id)"
-                            (input)="updateSideLength(side.id, $event)"
-                            min="0.1"
+                            [ngModel]="getSideLength(side.id)"
+                            (ngModelChange)="onSideLengthChange(side.id, $event)"
+                            [name]="'side-' + side.id"
+                            min="0"
                             step="0.1"
                             class="w-24 px-2 py-1 border border-slate-300 text-sm"
                             [disabled]="isSideDisabled(side)" />
@@ -296,7 +299,7 @@ export type ProjectCreateType = 'template' | 'side';
 export class ProjectCreateModalComponent implements OnInit {
   @Input() isOpen = false;
   @Output() isOpenChange = new EventEmitter<boolean>();
-  @Output() createProject = new EventEmitter<{ name: string; type: ProjectCreateType; template?: string; sideLengths?: Record<string, number>; items?: any[] }>();
+  @Output() createProject = new EventEmitter<CreateProjectPayload>();
 
   currentStep = 1;
   projectName = '';
@@ -457,21 +460,18 @@ export class ProjectCreateModalComponent implements OnInit {
     return this.sideLengths[sideId] ?? 0;
   }
 
-  updateSideLength(sideId: string, event: Event): void {
+  /** Updates side length from form (ngModelChange). Always persists value, including 0. */
+  onSideLengthChange(sideId: string, value: number | string | null | undefined): void {
     if (!this.templateConfig) return;
 
-    const input = event.target as HTMLInputElement;
-    const newLength = parseFloat(input.value) || 0;
+    const parsed = typeof value === 'number' && !Number.isNaN(value)
+      ? value
+      : (typeof value === 'string' ? parseFloat(value) : NaN);
+    const newLength = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
 
-    if (newLength <= 0) return;
-
-    // Update this side
     this.sideLengths[sideId] = newLength;
 
-    // For new structure (sides directly in config), no automatic updates needed
-    // For old structure (sections), update shared and equal sides
     if (this.templateConfig.sections && this.templateConfig.sections.length > 0) {
-      // Update shared sides
       this.templateConfig.sections.forEach(section => {
         section.sides.forEach(side => {
           if (side.sharedSideId === sideId || (side.id === sideId && side.sharedSideId)) {
@@ -479,8 +479,6 @@ export class ProjectCreateModalComponent implements OnInit {
           }
         });
       });
-
-      // Update equal sides
       if (this.templateConfig.equalSides) {
         this.templateConfig.equalSides.forEach(equalGroup => {
           if (equalGroup.sideIds.includes(sideId)) {
@@ -506,7 +504,9 @@ export class ProjectCreateModalComponent implements OnInit {
 
   canCreate(): boolean {
     if (this.projectType === 'template') {
-      return !!this.selectedTemplate && Object.keys(this.sideLengths).length > 0;
+      const hasKeys = Object.keys(this.sideLengths).length > 0;
+      const hasPositiveLength = Object.values(this.sideLengths).some(v => (v ?? 0) > 0);
+      return !!this.selectedTemplate && hasKeys && hasPositiveLength;
     }
     return true; // For 'side' type, no template selection needed
   }
@@ -516,7 +516,7 @@ export class ProjectCreateModalComponent implements OnInit {
       return;
     }
 
-    const data: { name: string; type: ProjectCreateType; template?: string; sideLengths?: Record<string, number>; items?: any[] } = {
+    const data: CreateProjectPayload = {
       name: this.projectName.trim(),
       type: this.projectType as ProjectCreateType
     };
@@ -524,10 +524,16 @@ export class ProjectCreateModalComponent implements OnInit {
     if (this.projectType === 'template' && this.selectedTemplate && this.templateConfig) {
       data.template = this.selectedTemplate;
       data.sideLengths = { ...this.sideLengths };
-      
-      // Calculate coordinates and create items from template config
-      if (this.templateConfig.items && this.templateConfig.items.length > 0) {
-        data.items = this.calculateItemsWithCoordinates(this.templateConfig.items, this.sideLengths);
+
+      const cfg = this.templateConfig;
+      let itemsToUse: { name: string; geom: any }[] | undefined;
+      if (cfg.items && cfg.items.length > 0) {
+        itemsToUse = cfg.items;
+      } else if (cfg.geom) {
+        itemsToUse = [{ name: cfg.name || 'Plan', geom: cfg.geom }];
+      }
+      if (itemsToUse && itemsToUse.length > 0) {
+        data.items = this.calculateItemsWithCoordinates(itemsToUse, this.sideLengths);
       }
     }
 
@@ -535,7 +541,7 @@ export class ProjectCreateModalComponent implements OnInit {
     this.close();
   }
 
-  calculateItemsWithCoordinates(items: any[], sideLengths: Record<string, number>): any[] {
+  calculateItemsWithCoordinates(items: { name: string; geom: any }[], sideLengths: Record<string, number>): CreateProjectItemRequest[] {
     return items.map(item => {
       const calculatedGeom = this.scaleGeometry(item.geom, sideLengths);
       return {
