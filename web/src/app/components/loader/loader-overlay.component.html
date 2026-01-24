@@ -1,0 +1,8 @@
+@if (loaderService.isLoading()) {
+  <div class="loader-overlay" role="status" aria-live="polite" [attr.aria-label]="'common.loading' | translate">
+    <div class="loader-content">
+      <div class="loader-spinner"></div>
+      <span class="loader-text">{{ 'common.loading' | translate }}</span>
+    </div>
+  </div>
+}

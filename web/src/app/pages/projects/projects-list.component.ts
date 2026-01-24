@@ -8,6 +8,7 @@ import { catchError } from 'rxjs/operators';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 import { UserStore } from '../../services/user.store';
+import { LoaderService } from '../../services/loader.service';
 import { UserService, User, PageResponse } from '../../services/user.service';
 import { CompanyService, Company } from '../../services/company.service';
 import { ProjectCreateModalComponent } from './project-create-modal.component';
@@ -144,11 +145,6 @@ import { ProjectCreateModalComponent } from './project-create-modal.component';
               class="btn-secondary">
               {{ 'users.filters.clear' | translate }}
             </button>
-          </div>
-
-          <!-- Loading -->
-          <div *ngIf="loading" class="text-center py-8">
-            <div class="text-slate-600">{{ 'common.loading' | translate }}</div>
           </div>
 
           <!-- Projects Table -->
@@ -388,6 +384,7 @@ export class ProjectsListComponent implements OnInit {
   private readonly companyService = inject(CompanyService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     this.isOwnerOrAdmin = this.userStore.isOwnerOrAdmin();
@@ -495,19 +492,22 @@ export class ProjectsListComponent implements OnInit {
 
   loadProjects() {
     this.loading = true;
+    this.loader.show();
     const companyId = this.filterCompanyId !== undefined && this.filterCompanyId !== null ? this.filterCompanyId : undefined;
     const userId = this.filterUserId !== undefined && this.filterUserId !== null ? this.filterUserId : undefined;
-    
+
     this.projectService.getProjectsPage(this.currentPage, this.pageSize, companyId, userId).subscribe({
       next: (response: PageResponse<Project>) => {
         this.projects = response.content;
         this.totalPages = response.totalPages;
         this.totalElements = response.totalElements;
         this.loading = false;
+        this.loader.hide();
       },
       error: (error) => {
         console.error('Error loading projects:', error);
         this.loading = false;
+        this.loader.hide();
         alert(this.translate.instant('errors.failedLoadProjects'));
       }
     });
