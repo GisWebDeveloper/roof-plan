@@ -8,6 +8,7 @@ import { UserStore } from '../../services/user.store';
 import { Company, CompanyService } from '../../services/company.service';
 import { CreateUserAdminRequest, UserService } from '../../services/user.service';
 import { Role, RoleService } from '../../services/role.service';
+import { LoaderService } from '../../services/loader.service';
 
 @Component({
   selector: 'app-user-create',
@@ -18,8 +19,6 @@ import { Role, RoleService } from '../../services/role.service';
       <div class="card-paper w-full max-w-lg p-8">
         <h2 class="text-2xl font-semibold text-slate-900 mb-6">{{ 'users.createTitle' | translate }}</h2>
 
-        <div *ngIf="loading" class="text-center py-8 text-slate-600">{{ 'common.loading' | translate }}</div>
-        
         <div *ngIf="errorMessage" class="mb-4 border border-rose-400 bg-rose-100 px-4 py-3 text-sm text-rose-900">
           {{ errorMessage }}
         </div>
@@ -188,6 +187,7 @@ export class UserCreateComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     if (!this.userStore.isAdmin()) {
@@ -260,14 +260,17 @@ export class UserCreateComponent implements OnInit {
 
   loadCompanies() {
     this.loading = true;
+    this.loader.show();
     this.companyService.getAllCompanies().subscribe({
       next: (companies) => {
         this.companies = companies;
         this.loading = false;
+        this.loader.hide();
       },
       error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadCompanies');
         this.loading = false;
+        this.loader.hide();
       }
     });
   }

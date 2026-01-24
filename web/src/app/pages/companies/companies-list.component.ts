@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { CompanyService, Company } from '../../services/company.service';
 import { UserStore } from '../../services/user.store';
+import { LoaderService } from '../../services/loader.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-companies-list',
@@ -14,8 +15,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           <h2>{{ 'companies.title' | translate }}</h2>
         </div>
 
-      <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
-      
       <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
 
       <div *ngIf="!loading && !errorMessage" class="companies-table-container">
@@ -60,11 +59,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     .header-section h2 {
       color: #2c3e50;
       margin: 0;
-    }
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: #555;
     }
     .error-message {
       background-color: #fee;
@@ -143,6 +137,7 @@ export class CompaniesListComponent implements OnInit {
   private readonly userStore = inject(UserStore);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     if (!this.userStore.isAdmin()) {
@@ -155,14 +150,17 @@ export class CompaniesListComponent implements OnInit {
 
   loadCompanies() {
     this.loading = true;
+    this.loader.show();
     this.companyService.getAllCompanies().subscribe({
       next: (companies) => {
         this.companies = companies;
         this.loading = false;
+        this.loader.hide();
       },
       error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadCompanies');
         this.loading = false;
+        this.loader.hide();
       }
     });
   }

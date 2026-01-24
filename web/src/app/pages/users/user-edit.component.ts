@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UserService, User, UpdateUserByAdminRequest } from '../../services/user.service';
 import { UserStore } from '../../services/user.store';
 import { Role, RoleService } from '../../services/role.service';
+import { LoaderService } from '../../services/loader.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -16,7 +17,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
       <div class="edit-card">
         <h2>{{ 'users.editTitle' | translate }}</h2>
         
-        <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
         <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
 
         <form *ngIf="!loading && editForm" [formGroup]="editForm" (ngSubmit)="onSubmit()">
@@ -147,11 +147,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
       font-size: 0.875rem;
       margin-top: 0.25rem;
     }
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: #555;
-    }
     .form-actions {
       display: flex;
       gap: 1rem;
@@ -201,6 +196,7 @@ export class UserEditComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     if (!this.userStore.isOwnerOrAdmin()) {
@@ -223,26 +219,26 @@ export class UserEditComponent implements OnInit {
 
   loadUser(id: number) {
     this.loading = true;
+    this.loader.show();
     this.userService.getUserById(id).subscribe({
       next: (user) => {
-        // Check if user is trying to edit themselves
         if (this.currentUser && this.currentUser.id === user.id) {
           this.errorMessage = this.translate.instant('users.cannotEditSelf');
           this.loading = false;
-          setTimeout(() => {
-            this.router.navigate(['/users']);
-          }, 2000);
+          this.loader.hide();
+          setTimeout(() => this.router.navigate(['/users']), 2000);
           return;
         }
-
         this.user = user;
-        this.selectedRoleIds = []; // TODO: Map roles to IDs
+        this.selectedRoleIds = [];
         this.initForm();
         this.loading = false;
+        this.loader.hide();
       },
       error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadUser');
         this.loading = false;
+        this.loader.hide();
       }
     });
   }

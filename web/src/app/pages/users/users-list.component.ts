@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { UserStore } from '../../services/user.store';
+import { LoaderService } from '../../services/loader.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService, Company } from '../../services/company.service';
 @Component({
@@ -22,8 +23,6 @@ import { CompanyService, Company } from '../../services/company.service';
           </div>
         </div>
 
-      <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
-      
       <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
 
       <div *ngIf="!loading" class="filters">
@@ -189,11 +188,6 @@ import { CompanyService, Company } from '../../services/company.service';
     .user-info {
       color: #555;
       font-size: 0.9rem;
-    }
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: #555;
     }
     .error-message {
       background-color: #fee;
@@ -472,6 +466,7 @@ export class UsersListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly companyService = inject(CompanyService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     if (!this.userStore.isOwnerOrAdmin()) {
@@ -561,13 +556,13 @@ export class UsersListComponent implements OnInit {
 
   loadUsers() {
     this.loading = true;
-    
-    // Для OWNER всегда применяем фильтр по его компании
+    this.loader.show();
+
     let companyNameFilter = this.filterCompanyName.trim() || undefined;
     if (this.userStore.isOwner() && !this.userStore.isAdmin() && this.currentUser) {
       companyNameFilter = this.currentUser.companyName;
     }
-    
+
     this.userService.getUsersPageFiltered({
       page: this.page,
       size: this.pageSize,
@@ -583,10 +578,12 @@ export class UsersListComponent implements OnInit {
         this.page = res.number;
         this.pageSize = res.size;
         this.loading = false;
+        this.loader.hide();
       },
       error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadUsers');
         this.loading = false;
+        this.loader.hide();
       }
     });
   }

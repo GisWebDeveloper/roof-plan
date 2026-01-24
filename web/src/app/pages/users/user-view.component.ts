@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UserService, User } from '../../services/user.service';
 import { UserStore } from '../../services/user.store';
+import { LoaderService } from '../../services/loader.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -19,7 +20,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           </div>
         </div>
 
-        <div *ngIf="loading" class="loading">{{ 'common.loading' | translate }}</div>
         <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
 
         <div *ngIf="!loading && user" class="user-details">
@@ -86,11 +86,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     .header-section h2 {
       color: #2c3e50;
       margin: 0;
-    }
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: #555;
     }
     .error-message {
       background-color: #fee;
@@ -184,6 +179,7 @@ export class UserViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly loader = inject(LoaderService);
 
   ngOnInit() {
     if (!this.userStore.isOwnerOrAdmin()) {
@@ -199,14 +195,17 @@ export class UserViewComponent implements OnInit {
 
   loadUser(id: number) {
     this.loading = true;
+    this.loader.show();
     this.userService.getUserById(id).subscribe({
       next: (user) => {
         this.user = user;
         this.loading = false;
+        this.loader.hide();
       },
       error: () => {
         this.errorMessage = this.translate.instant('errors.failedLoadUser');
         this.loading = false;
+        this.loader.hide();
       }
     });
   }
