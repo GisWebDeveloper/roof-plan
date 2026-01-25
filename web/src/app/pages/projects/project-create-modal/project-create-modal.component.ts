@@ -244,20 +244,62 @@ export class ProjectCreateModalComponent implements OnInit {
       data.template = this.selectedTemplate;
       data.sideLengths = { ...this.sideLengths };
 
-      const cfg = this.templateConfig;
-      let itemsToUse: { name: string; geom: any }[] | undefined;
-      if (cfg.items && cfg.items.length > 0) {
-        itemsToUse = cfg.items;
-      } else if (cfg.geom) {
-        itemsToUse = [{ name: cfg.name || 'Plan', geom: cfg.geom }];
-      }
-      if (itemsToUse && itemsToUse.length > 0) {
-        data.items = this.calculateItemsWithCoordinates(itemsToUse, this.sideLengths);
+      if (this.selectedTemplate === 'template-1') {
+        data.items = this.buildTemplate1Items(this.sideLengths);
+      } else {
+        const cfg = this.templateConfig;
+        let itemsToUse: { name: string; geom: any }[] | undefined;
+        if (cfg.items && cfg.items.length > 0) {
+          itemsToUse = cfg.items;
+        } else if (cfg.geom) {
+          itemsToUse = [{ name: cfg.name || 'Plan', geom: cfg.geom }];
+        }
+        if (itemsToUse && itemsToUse.length > 0) {
+          data.items = this.calculateItemsWithCoordinates(itemsToUse, this.sideLengths);
+        }
       }
     }
 
     this.createProject.emit(data);
     this.close();
+  }
+
+  /**
+   * Build two items for template-1 from form values: L (common), A (Скат A), B (Скат B).
+   * Output structure: [{ name: "Скат A", geom }, { name: "Скат B", geom }].
+   */
+  buildTemplate1Items(sideLengths: Record<string, number>): CreateProjectItemRequest[] {
+    const L = sideLengths['side-l'] ?? 0;
+    const A = sideLengths['side-a'] ?? 0;
+    const B = sideLengths['side-b'] ?? 0;
+
+    const slopeA: CreateProjectItemRequest = {
+      name: 'Скат A',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, 0], [L, 0]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, A], [0, A]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, 0], [0, A]], properties: { side: 'side-a', name: 'A', length: A } },
+          { type: 'LineString', coordinates: [[L, 0], [L, A]], properties: { side: 'side-a', name: 'A', length: A } }
+        ]
+      })
+    };
+
+    const slopeB: CreateProjectItemRequest = {
+      name: 'Скат B',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, 0], [L, 0]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, B], [0, B]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, 0], [0, B]], properties: { side: 'side-b', name: 'B', length: B } },
+          { type: 'LineString', coordinates: [[L, 0], [L, B]], properties: { side: 'side-b', name: 'B', length: B } }
+        ]
+      })
+    };
+
+    return [slopeA, slopeB];
   }
 
   calculateItemsWithCoordinates(items: { name: string; geom: any }[], sideLengths: Record<string, number>): CreateProjectItemRequest[] {
@@ -292,14 +334,11 @@ export class ProjectCreateModalComponent implements OnInit {
     const scaledGeometries = geom.geometries.map((geo: any) => {
       if (geo.type === 'LineString' && geo.coordinates) {
         const scaledCoords = geo.coordinates.map((coord: number[]) => {
-          // Determine which scale factor to use based on the line's properties
           const sideId = geo.properties?.name?.toLowerCase() || geo.properties?.group?.toLowerCase();
-          const scaleX = scaleFactors['l'] || scaleFactors[sideId] || 1;
-          const scaleY = scaleFactors['a'] || scaleFactors['b'] || scaleFactors[sideId] || 1;
-          
+          const scaleX = scaleFactors['side-l'] || scaleFactors['l'] || scaleFactors[sideId] || 1;
+          const scaleY = scaleFactors['side-a'] || scaleFactors['side-b'] || scaleFactors['a'] || scaleFactors['b'] || scaleFactors[sideId] || 1;
           return [coord[0] * scaleX, coord[1] * scaleY];
         });
-        
         return {
           ...geo,
           coordinates: scaledCoords,
