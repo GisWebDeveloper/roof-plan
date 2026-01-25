@@ -1,0 +1,107 @@
+{
+  "templateId": "template-2",
+  "name": "Template 2",
+  "description": "Rectangular roof divided into 4 horizontal sections (3 ridges)",
+  "sides": [
+    {
+      "id": "side-l",
+      "name": "L",
+      "length": 30,
+      "color": "#1565C0"
+    },
+    {
+      "id": "side-a",
+      "name": "A",
+      "length": 19,
+      "color": "#2E7D32"
+    },
+    {
+      "id": "side-b",
+      "name": "B",
+      "length": 10,
+      "color": "#EF6C00"
+    },
+    {
+      "id": "side-c",
+      "name": "C",
+      "length": 10,
+      "color": "#7B1FA2"
+    },
+    {
+      "id": "side-d",
+      "name": "D",
+      "length": 21,
+      "color": "#C62828"
+    }
+  ],
+  "geom": {
+    "type": "GeometryCollection",
+    "geometries": [
+      {
+        "type": "LineString",
+        "coordinates": [[0, 0], [30, 0]],
+        "properties": { "group": "A_C_RIDGE", "name": "A", "length": 30 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[30, 60], [0, 60]],
+        "properties": { "group": "A_C_RIDGE", "name": "C", "length": 30 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 19], [30, 19]],
+        "properties": { "group": "A_C_RIDGE", "name": "RIDGE", "length": 30 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 29], [30, 29]],
+        "properties": { "group": "A_C_RIDGE", "name": "RIDGE", "length": 30 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 39], [30, 39]],
+        "properties": { "group": "A_C_RIDGE", "name": "RIDGE", "length": 30 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 0], [0, 19]],
+        "properties": { "group": "D1_B1", "name": "A", "length": 19 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[30, 0], [30, 19]],
+        "properties": { "group": "D1_B1", "name": "A", "length": 19 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 19], [0, 29]],
+        "properties": { "group": "D2_B2", "name": "B", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[30, 19], [30, 29]],
+        "properties": { "group": "D2_B2", "name": "B", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 29], [0, 39]],
+        "properties": { "group": "D3_B3", "name": "C", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[30, 29], [30, 39]],
+        "properties": { "group": "D3_B3", "name": "C", "length": 10 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[0, 39], [0, 60]],
+        "properties": { "group": "D4_B4", "name": "D", "length": 21 }
+      },
+      {
+        "type": "LineString",
+        "coordinates": [[30, 39], [30, 60]],
+        "properties": { "group": "D4_B4", "name": "D", "length": 21 }
+      }
+    ]
+  }
+}

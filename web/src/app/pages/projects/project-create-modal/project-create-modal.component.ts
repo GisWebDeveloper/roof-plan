@@ -246,6 +246,8 @@ export class ProjectCreateModalComponent implements OnInit {
 
       if (this.selectedTemplate === 'template-1') {
         data.items = this.buildTemplate1Items(this.sideLengths);
+      } else if (this.selectedTemplate === 'template-2') {
+        data.items = this.buildTemplate2Items(this.sideLengths);
       } else {
         const cfg = this.templateConfig;
         let itemsToUse: { name: string; geom: any }[] | undefined;
@@ -301,6 +303,77 @@ export class ProjectCreateModalComponent implements OnInit {
     };
 
     return [slopeA, slopeB];
+  }
+
+  /**
+   * Build four items for template-2 from form values: L (common), A, B, C, D (section heights).
+   * Sections: Скат A y 0..A, Скат B y A..(A+B), Скат C y (A+B)..(A+B+C), Скат D y (A+B+C)..(A+B+C+D).
+   * Output: [{ name: "Скат A", geom }, … "Скат D" ].
+   */
+  buildTemplate2Items(sideLengths: Record<string, number>): CreateProjectItemRequest[] {
+    const L = sideLengths['side-l'] ?? 0;
+    const A = sideLengths['side-a'] ?? 0;
+    const B = sideLengths['side-b'] ?? 0;
+    const C = sideLengths['side-c'] ?? 0;
+    const D = sideLengths['side-d'] ?? 0;
+
+    const slopeA: CreateProjectItemRequest = {
+      name: 'Скат A',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, 0], [L, 0]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, A], [0, A]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, 0], [0, A]], properties: { side: 'side-a', name: 'A', length: A } },
+          { type: 'LineString', coordinates: [[L, 0], [L, A]], properties: { side: 'side-a', name: 'A', length: A } }
+        ]
+      })
+    };
+
+    const y1 = A;
+    const y2 = A + B;
+    const slopeB: CreateProjectItemRequest = {
+      name: 'Скат B',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, y1], [L, y1]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, y2], [0, y2]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, y1], [0, y2]], properties: { side: 'side-b', name: 'B', length: B } },
+          { type: 'LineString', coordinates: [[L, y1], [L, y2]], properties: { side: 'side-b', name: 'B', length: B } }
+        ]
+      })
+    };
+
+    const y3 = A + B + C;
+    const slopeC: CreateProjectItemRequest = {
+      name: 'Скат C',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, y2], [L, y2]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, y3], [0, y3]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, y2], [0, y3]], properties: { side: 'side-c', name: 'C', length: C } },
+          { type: 'LineString', coordinates: [[L, y2], [L, y3]], properties: { side: 'side-c', name: 'C', length: C } }
+        ]
+      })
+    };
+
+    const y4 = A + B + C + D;
+    const slopeD: CreateProjectItemRequest = {
+      name: 'Скат D',
+      data: JSON.stringify({
+        type: 'GeometryCollection',
+        geometries: [
+          { type: 'LineString', coordinates: [[0, y3], [L, y3]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, y4], [0, y4]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, y3], [0, y4]], properties: { side: 'side-d', name: 'D', length: D } },
+          { type: 'LineString', coordinates: [[L, y3], [L, y4]], properties: { side: 'side-d', name: 'D', length: D } }
+        ]
+      })
+    };
+
+    return [slopeA, slopeB, slopeC, slopeD];
   }
 
   calculateItemsWithCoordinates(items: { name: string; geom: any }[], sideLengths: Record<string, number>): CreateProjectItemRequest[] {

@@ -1,0 +1,41 @@
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- L: top -->
+  <line x1="60" y1="40" x2="140" y2="40"
+        stroke="#1565C0" stroke-width="3"/>
+  <text x="100" y="28" text-anchor="middle" font-size="12" fill="#1565C0" font-weight="bold">L</text>
+
+  <!-- L: bottom -->
+  <line x1="140" y1="180" x2="60" y2="180"
+        stroke="#1565C0" stroke-width="3"/>
+  <text x="100" y="195" text-anchor="middle" font-size="12" fill="#1565C0" font-weight="bold">L</text>
+
+  <!-- Ridges -->
+  <line x1="60" y1="84" x2="140" y2="84" stroke="#1565C0" stroke-width="3"/>
+  <line x1="60" y1="108" x2="140" y2="108" stroke="#1565C0" stroke-width="3"/>
+  <line x1="60" y1="131" x2="140" y2="131" stroke="#1565C0" stroke-width="3"/>
+
+  <!-- A -->
+  <line x1="60" y1="40" x2="60" y2="84" stroke="#2E7D32" stroke-width="3"/>
+  <line x1="140" y1="40" x2="140" y2="84" stroke="#2E7D32" stroke-width="3"/>
+  <text x="50" y="62" text-anchor="end" font-size="12" fill="#2E7D32" font-weight="bold">A</text>
+  <text x="150" y="62" text-anchor="start" font-size="12" fill="#2E7D32" font-weight="bold">A</text>
+
+  <!-- B -->
+  <line x1="60" y1="84" x2="60" y2="108" stroke="#EF6C00" stroke-width="3"/>
+  <line x1="140" y1="84" x2="140" y2="108" stroke="#EF6C00" stroke-width="3"/>
+  <text x="50" y="96" text-anchor="end" font-size="12" fill="#EF6C00" font-weight="bold">B</text>
+  <text x="150" y="96" text-anchor="start" font-size="12" fill="#EF6C00" font-weight="bold">B</text>
+
+  <!-- C -->
+  <line x1="60" y1="108" x2="60" y2="131" stroke="#7B1FA2" stroke-width="3"/>
+  <line x1="140" y1="108" x2="140" y2="131" stroke="#7B1FA2" stroke-width="3"/>
+  <text x="50" y="120" text-anchor="end" font-size="12" fill="#7B1FA2" font-weight="bold">C</text>
+  <text x="150" y="120" text-anchor="start" font-size="12" fill="#7B1FA2" font-weight="bold">C</text>
+
+  <!-- D -->
+  <line x1="60" y1="131" x2="60" y2="180" stroke="#C62828" stroke-width="3"/>
+  <line x1="140" y1="131" x2="140" y2="180" stroke="#C62828" stroke-width="3"/>
+  <text x="50" y="156" text-anchor="end" font-size="12" fill="#C62828" font-weight="bold">D</text>
+  <text x="150" y="156" text-anchor="start" font-size="12" fill="#C62828" font-weight="bold">D</text>
+</svg>
+
