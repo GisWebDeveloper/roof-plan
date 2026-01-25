@@ -266,7 +266,8 @@ export class ProjectCreateModalComponent implements OnInit {
 
   /**
    * Build two items for template-1 from form values: L (common), A (Скат A), B (Скат B).
-   * Output structure: [{ name: "Скат A", geom }, { name: "Скат B", geom }].
+   * Shared coords: Скат A y 0..A (top), Скат B y A..(A+B) (bottom), ridge at y=A.
+   * Output: [{ name: "Скат A", geom }, { name: "Скат B", geom }].
    */
   buildTemplate1Items(sideLengths: Record<string, number>): CreateProjectItemRequest[] {
     const L = sideLengths['side-l'] ?? 0;
@@ -291,10 +292,10 @@ export class ProjectCreateModalComponent implements OnInit {
       data: JSON.stringify({
         type: 'GeometryCollection',
         geometries: [
-          { type: 'LineString', coordinates: [[0, 0], [L, 0]], properties: { side: 'side-l', name: 'L', length: L } },
-          { type: 'LineString', coordinates: [[L, B], [0, B]], properties: { side: 'side-l', name: 'L', length: L } },
-          { type: 'LineString', coordinates: [[0, 0], [0, B]], properties: { side: 'side-b', name: 'B', length: B } },
-          { type: 'LineString', coordinates: [[L, 0], [L, B]], properties: { side: 'side-b', name: 'B', length: B } }
+          { type: 'LineString', coordinates: [[0, A], [L, A]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[L, A + B], [0, A + B]], properties: { side: 'side-l', name: 'L', length: L } },
+          { type: 'LineString', coordinates: [[0, A], [0, A + B]], properties: { side: 'side-b', name: 'B', length: B } },
+          { type: 'LineString', coordinates: [[L, A], [L, A + B]], properties: { side: 'side-b', name: 'B', length: B } }
         ]
       })
     };

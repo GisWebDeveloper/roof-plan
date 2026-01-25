@@ -10,10 +10,22 @@ import View from 'ol/View';
 import { Projection, addProjection } from 'ol/proj';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
-import { Stroke, Style } from 'ol/style';
+import { Fill, Stroke, Style, Text } from 'ol/style';
+import type { StyleLike } from 'ol/style/Style';
 import Feature from 'ol/Feature';
 import LineString from 'ol/geom/LineString';
+import Point from 'ol/geom/Point';
 import { unByKey } from 'ol/Observable';
+
+/** Side ID → color (template-1: L, A, B). */
+const SIDE_COLORS: Record<string, string> = {
+  'side-l': '#6A1B9A',
+  'side-a': '#2E7D32',
+  'side-b': '#EF6C00'
+};
+
+/** Fallback palette when geometry has no properties.side (per-item). */
+const ITEM_COLORS = ['#1e40af', '#059669', '#dc2626', '#7c3aed', '#0d9488', '#ea580c'];
 
 @Component({
   selector: 'app-project-editor',
@@ -68,7 +80,63 @@ export class ProjectEditorComponent implements AfterViewInit, OnDestroy {
     addProjection(projection);
 
     this.vectorSource = new VectorSource();
-    const vectorLayer = new VectorLayer({ source: this.vectorSource });
+    const itemsStyleFn: StyleLike = (feature) => {
+      if (feature?.get('type') === 'label') {
+        const lab = feature?.get('label') as string;
+        const side = lab === 'A' ? 'side-a' : lab === 'B' ? 'side-b' : 'side-l';
+        const color = SIDE_COLORS[side] ?? '#111';
+        return new Style({
+          geometry: feature?.getGeometry() as Point,
+          text: new Text({
+            text: lab,
+            font: 'bold 14px sans-serif',
+            fill: new Fill({ color }),
+            stroke: new Stroke({ color: '#fff', width: 2 }),
+            overflow: true
+          })
+        });
+      }
+
+      const props = feature?.get('properties') as { side?: string; length?: number } | undefined;
+      const side = props?.side;
+      const itemIndex = feature?.get('itemIndex') as number | undefined;
+      const color = side && SIDE_COLORS[side]
+        ? SIDE_COLORS[side]
+        : ITEM_COLORS[typeof itemIndex === 'number' ? itemIndex % ITEM_COLORS.length : 0];
+      const strokeStyle = new Style({ stroke: new Stroke({ color, width: 2 }) });
+
+      const geom = feature?.getGeometry() as LineString | undefined;
+      const len = props?.length;
+      const showLength = typeof len === 'number' && !Number.isNaN(len) && geom?.getType() === 'LineString';
+      if (!showLength) return strokeStyle;
+
+      const coords = geom.getCoordinates();
+      if (coords.length < 2) return strokeStyle;
+      const midIdx = Math.floor((coords.length - 1) / 2);
+      const mid = coords[midIdx];
+      const midNext = coords[midIdx + 1];
+      const midPoint = midNext
+        ? [(mid[0] + midNext[0]) / 2, (mid[1] + midNext[1]) / 2] as [number, number]
+        : mid;
+
+      const label = Number.isInteger(len) ? `${len} m` : `${len.toFixed(1)} m`;
+      const textStyle = new Style({
+        geometry: new Point(midPoint),
+        text: new Text({
+          text: label,
+          font: 'bold 12px sans-serif',
+          fill: new Fill({ color: '#111' }),
+          stroke: new Stroke({ color: '#fff', width: 3 }),
+          overflow: true,
+          offsetY: -8
+        })
+      });
+      return [strokeStyle, textStyle];
+    };
+    const vectorLayer = new VectorLayer({
+      source: this.vectorSource,
+      style: itemsStyleFn
+    });
 
     // Custom grid layer instead of Graticule (Graticule doesn't work with custom projections)
     this.gridSource = new VectorSource();
@@ -253,7 +321,7 @@ export class ProjectEditorComponent implements AfterViewInit, OnDestroy {
         this.items = res.content ?? [];
         this.itemsLoading = false;
         this.cdr.detectChanges();
-        console.log('Loaded project items:', this.items.length, this.items);
+        this.renderItemsOnMap();
       },
       error: (error) => {
         console.error('Error loading project items:', error);
@@ -272,6 +340,78 @@ export class ProjectEditorComponent implements AfterViewInit, OnDestroy {
 
   selectItem(itemId: number): void {
     this.selectedItemId = itemId;
+  }
+
+  /**
+   * Parse item.data (GeometryCollection JSON) into OpenLayers Features.
+   * @param itemIndex Used for per-item color when geometry has no properties.side.
+   */
+  private parseItemGeomToFeatures(item: ProjectItem, itemIndex: number): Feature<import('ol/geom/Geometry').default>[] {
+    const raw = item.data ?? '{}';
+    let geom: { type?: string; geometries?: Array<{ type?: string; coordinates?: number[][]; properties?: Record<string, unknown> }> };
+    try {
+      geom = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch {
+      return [];
+    }
+    if (geom?.type !== 'GeometryCollection' || !Array.isArray(geom.geometries)) {
+      return [];
+    }
+    const features: Feature<import('ol/geom/Geometry').default>[] = [];
+    for (const g of geom.geometries) {
+      if (g?.type === 'LineString' && Array.isArray(g.coordinates) && g.coordinates.length >= 2) {
+        const line = new LineString(g.coordinates);
+        const f = new Feature({ geometry: line });
+        f.set('itemId', item.id);
+        f.set('itemName', item.name);
+        f.set('itemIndex', itemIndex);
+        if (g.properties) f.set('properties', g.properties);
+        features.push(f);
+      }
+    }
+    return features;
+  }
+
+  /**
+   * Draw all items' geometries on the map (vectorSource).
+   * If template-1 (side-l, side-a, side-b): add labels A (ustinde), B (astynda), L.
+   */
+  private renderItemsOnMap(): void {
+    if (!this.vectorSource || !this.map) return;
+    this.vectorSource.clear();
+    const allFeatures: Feature<import('ol/geom/Geometry').default>[] = [];
+    this.items.forEach((item, idx) => {
+      allFeatures.push(...this.parseItemGeomToFeatures(item, idx));
+    });
+
+    const sides: Record<string, number> = {};
+    for (const f of allFeatures) {
+      const p = f.get('properties') as { side?: string; length?: number } | undefined;
+      if (p?.side && typeof p.length === 'number') sides[p.side] = p.length;
+    }
+    const L = sides['side-l'] ?? 0;
+    const A = sides['side-a'] ?? 0;
+    const B = sides['side-b'] ?? 0;
+    if (L > 0 && A >= 0 && B >= 0) {
+      const labA = new Feature({ geometry: new Point([L / 2, A / 2]) });
+      labA.set('type', 'label');
+      labA.set('label', 'A');
+      const labB = new Feature({ geometry: new Point([L / 2, A + B / 2]) });
+      labB.set('type', 'label');
+      labB.set('label', 'B');
+      const labL = new Feature({ geometry: new Point([L / 2, -1]) });
+      labL.set('type', 'label');
+      labL.set('label', 'L');
+      allFeatures.push(labA, labB, labL);
+    }
+
+    if (allFeatures.length > 0) {
+      this.vectorSource.addFeatures(allFeatures);
+      const ext = this.vectorSource.getExtent();
+      if (ext.every(Number.isFinite)) {
+        this.map.getView().fit(ext, { padding: [24, 24, 24, 24], maxZoom: 16 });
+      }
+    }
   }
 
   createItem(): void {
